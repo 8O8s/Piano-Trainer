@@ -12,9 +12,9 @@
 | Angabe | Inhalt |
 |---|---|
 | Projekttitel | Piano-Trainer |
-| Verfasser/in | Hou Yün Kevin Chiu, _[Klasse]_ <!-- TODO: Klasse eintragen --> |
+| Verfasser/in | Hou Yün Kevin Chiu, VZBISa |
 | GitHub-Repository | _[Link]_ <!-- TODO: Falls privat: mmeisterhans und bkuehnis als Collaborators hinzufügen --> |
-| Aktuelle App | _[Netlify-Link]_ |
+| Aktuelle App | [kevins-piano-trainer.netlify.app](https://kevins-piano-trainer.netlify.app/) |
 | Getestete Version | _[Link; Commit/Tag]_ <!-- TODO: Vor der Evaluation in Woche 14 einen Git-Tag setzen (z. B. v1.0-evaluation) und diesen Stand SEPARAT deployen (z. B. zweite Netlify-Site oder Branch-Deploy), damit er nach weiteren Änderungen noch erreichbar ist --> |
 | Testzugänge | Nicht erforderlich <!-- TODO: anpassen, falls du ein Login einbaust --> |
 | Figma / Referenz-Mockup | [Piano-Trainer-Mockup (Figma)](https://www.figma.com/proto/5hwMjN6AA9EB78zNbcKmln/Piano-Trainer-Mockup?node-id=1-287) <!-- TODO: prüfen, dass der Link ohne Login für alle sichtbar ist --> |
