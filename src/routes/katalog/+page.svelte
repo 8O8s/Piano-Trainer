@@ -1,6 +1,10 @@
 <script>
+	import { page } from '$app/state';
+
 	/** @type {import('./$types').PageProps} */
 	let { data } = $props();
+
+	const deleted = $derived(page.url.searchParams.has('geloescht'));
 </script>
 
 <svelte:head>
@@ -8,6 +12,10 @@
 </svelte:head>
 
 <h1>Katalog</h1>
+
+{#if deleted}
+	<p class="notice" role="status">Song gelöscht</p>
+{/if}
 
 <section class="panel">
 	{#if data.dbError}
@@ -25,7 +33,10 @@
 					<span class="song-name">
 						{song.title}{#if song.composer}&nbsp;– {song.composer}{/if}
 					</span>
-					<a class="practice-button" href="/songs/{song.id}">Üben</a>
+					<span class="buttons">
+						<a class="edit-button" href="/songs/{song.id}/bearbeiten">Bearbeiten</a>
+						<a class="practice-button" href="/songs/{song.id}">Üben</a>
+					</span>
 				</li>
 			{/each}
 		</ul>
@@ -60,6 +71,55 @@
 	.song-name {
 		font-size: 1.125rem;
 		overflow-wrap: anywhere;
+	}
+
+	.notice {
+		padding: 0.75rem 1rem;
+		background: #e3f4ea;
+		border-left: 4px solid var(--color-accent);
+		font-size: 1.125rem;
+	}
+
+	.buttons {
+		display: flex;
+		flex-shrink: 0;
+		gap: 0.75rem;
+	}
+
+	.edit-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 44px;
+		padding: 0 1rem;
+		background: #fff;
+		color: var(--color-text);
+		text-decoration: none;
+		font-size: 1.125rem;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	@media (hover: hover) {
+		.edit-button:hover {
+			background: var(--color-surface);
+		}
+	}
+
+	.edit-button:focus-visible {
+		outline: 3px solid var(--color-text);
+		outline-offset: 3px;
+	}
+
+	/* Narrow portrait / split view: buttons go below the title */
+	@media (max-width: 600px) {
+		.song-list li {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		.buttons {
+			justify-content: flex-end;
+		}
 	}
 
 	.practice-button {

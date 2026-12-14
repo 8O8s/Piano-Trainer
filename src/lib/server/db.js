@@ -65,23 +65,68 @@ export async function createSong(song) {
 }
 
 /**
+ * Parses a route id into an ObjectId, or returns null if it is not a valid id.
+ * @param {string} id
+ */
+function toObjectId(id) {
+	return /^[0-9a-f]{24}$/i.test(id) ? new ObjectId(id) : null;
+}
+
+/**
+ * @typedef {{ title: string, composer: string, source: string, license: string }} SongFields
+ */
+
+/**
  * Returns a song summary by id, or null if the id is invalid or unknown.
  * @param {string} id
- * @returns {Promise<{ id: string, title: string, composer: string, stageCount: number } | null>}
+ * @returns {Promise<(SongFields & { id: string, stageCount: number }) | null>}
  */
 export async function getSongById(id) {
-	if (!ObjectId.isValid(id) || !/^[0-9a-f]{24}$/i.test(id)) return null;
+	const _id = toObjectId(id);
+	if (!_id) return null;
 
 	const db = await getDb();
-	const song = await db
-		.collection('songs')
-		.findOne({ _id: new ObjectId(id) }, { projection: { title: 1, composer: 1, stages: 1 } });
+	const song = await db.collection('songs').findOne(
+		{ _id },
+		{ projection: { title: 1, composer: 1, source: 1, license: 1, stages: 1 } }
+	);
 	if (!song) return null;
 
 	return {
 		id: song._id.toString(),
 		title: song.title ?? 'Ohne Titel',
 		composer: song.composer ?? '',
+		source: song.source ?? '',
+		license: song.license ?? '',
 		stageCount: Array.isArray(song.stages) ? song.stages.length : 0
 	};
+}
+
+/**
+ * Updates the editable fields of a song. Returns false if the song does not exist.
+ * @param {string} id
+ * @param {SongFields} fields
+ */
+export async function updateSong(id, fields) {
+	const _id = toObjectId(id);
+	if (!_id) return false;
+
+	const db = await getDb();
+	const result = await db
+		.collection('songs')
+		.updateOne({ _id }, { $set: { ...fields, updatedAt: new Date() } });
+	return result.matchedCount === 1;
+}
+
+/**
+ * Deletes a song including its notes and stages. Returns false if the song does not exist.
+ * @param {string} id
+ */
+export async function deleteSong(id) {
+	const _id = toObjectId(id);
+	if (!_id) return false;
+
+	const db = await getDb();
+	const result = await db.collection('songs').deleteOne({ _id });
+	return result.deletedCount === 1;
 }
