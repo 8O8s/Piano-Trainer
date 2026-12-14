@@ -1,0 +1,95 @@
+// Shared helpers for the practice page (used in the browser and on the server)
+
+const BLACK_PITCH_CLASSES = new Set([1, 3, 6, 8, 10]);
+const NOTE_NAMES = ['C', 'Cis', 'D', 'Dis', 'E', 'F', 'Fis', 'G', 'Gis', 'A', 'Ais', 'H'];
+
+/** Width of a black key relative to a white key. */
+export const BLACK_KEY_WIDTH = 0.6;
+
+/** @param {number} midi */
+export function isBlackKey(midi) {
+	return BLACK_PITCH_CLASSES.has(midi % 12);
+}
+
+/**
+ * German note name with octave, e.g. 60 -> "C4", 61 -> "Cis4".
+ * @param {number} midi
+ */
+export function noteName(midi) {
+	return `${NOTE_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
+}
+
+/**
+ * Keyboard range covering all notes, extended to whole octaves (C..H) and at least two octaves.
+ * @param {{ midi: number }[]} notes
+ * @returns {{ from: number, to: number }}
+ */
+export function keyRange(notes) {
+	if (notes.length === 0) return { from: 48, to: 71 };
+
+	let min = Infinity;
+	let max = -Infinity;
+	for (const note of notes) {
+		min = Math.min(min, note.midi);
+		max = Math.max(max, note.midi);
+	}
+
+	let from = Math.floor(min / 12) * 12;
+	let to = Math.ceil((max + 1) / 12) * 12 - 1;
+	while (to - from + 1 < 24) {
+		// Grow alternately downwards and upwards to stay centred
+		if ((to - from + 1) % 24 === 12 && from - 12 >= 12) from -= 12;
+		else to += 12;
+	}
+	return { from: Math.max(0, from), to: Math.min(127, to) };
+}
+
+/**
+ * Horizontal layout of all keys in a range, in units of one white key width.
+ * Piano roll and keyboard both use this, so their columns line up exactly.
+ * @param {number} from
+ * @param {number} to
+ * @returns {{ keys: { midi: number, x: number, width: number, black: boolean }[], whiteCount: number }}
+ */
+export function keyLayout(from, to) {
+	const keys = [];
+	let whiteIndex = 0;
+	for (let midi = from; midi <= to; midi++) {
+		if (isBlackKey(midi)) {
+			// Centred on the border between the neighbouring white keys
+			keys.push({ midi, x: whiteIndex - BLACK_KEY_WIDTH / 2, width: BLACK_KEY_WIDTH, black: true });
+		} else {
+			keys.push({ midi, x: whiteIndex, width: 1, black: false });
+			whiteIndex++;
+		}
+	}
+	return { keys, whiteCount: whiteIndex };
+}
+
+/**
+ * @typedef {{ midi: number, time: number, duration: number, velocity: number, track: number, bar: number }} Note
+ * @typedef {{ number: number, startBar: number, endBar: number, status: string }} Stage
+ */
+
+/**
+ * Notes of one stage with times relative to the stage's first note.
+ * @param {Note[]} notes
+ * @param {Stage} stage
+ * @returns {{ notes: Note[], duration: number }}
+ */
+export function notesForStage(notes, stage) {
+	const inStage = notes.filter((n) => n.bar >= stage.startBar && n.bar <= stage.endBar);
+	if (inStage.length === 0) return { notes: [], duration: 0 };
+
+	const start = Math.min(...inStage.map((n) => n.time));
+	const shifted = inStage.map((n) => ({ ...n, time: n.time - start }));
+	const duration = Math.max(...shifted.map((n) => n.time + n.duration));
+	return { notes: shifted, duration };
+}
+
+/** Labels for the stage status values stored in MongoDB. */
+export const STATUS_LABELS = /** @type {Record<string, string>} */ ({
+	offen: 'offen',
+	'am-ueben': 'am Üben',
+	'kann-ich': 'kann ich'
+});
