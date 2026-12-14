@@ -130,3 +130,47 @@ export async function deleteSong(id) {
 	const result = await db.collection('songs').deleteOne({ _id });
 	return result.deletedCount === 1;
 }
+
+/**
+ * Loads everything the practice page needs and records the visit in lastPracticedAt.
+ * Returns null if the id is invalid or unknown.
+ * @param {string} id
+ */
+export async function getSongForPractice(id) {
+	const _id = toObjectId(id);
+	if (!_id) return null;
+
+	const db = await getDb();
+	const song = await db.collection('songs').findOneAndUpdate(
+		{ _id },
+		{ $set: { lastPracticedAt: new Date() } },
+		{ projection: { title: 1, composer: 1, notes: 1, stages: 1 }, returnDocument: 'after' }
+	);
+	if (!song) return null;
+
+	/** @type {import('#lib/music.js').Note[]} */
+	const notes = (song.notes ?? []).map((/** @type {any} */ n) => ({
+		midi: n.midi,
+		time: n.time,
+		duration: n.duration,
+		velocity: n.velocity ?? 0.8,
+		track: n.track ?? 0,
+		bar: n.bar
+	}));
+
+	/** @type {import('#lib/music.js').Stage[]} */
+	const stages = (song.stages ?? []).map((/** @type {any} */ s) => ({
+		number: s.number,
+		startBar: s.startBar,
+		endBar: s.endBar,
+		status: s.status ?? 'offen'
+	}));
+
+	return {
+		id: song._id.toString(),
+		title: song.title ?? 'Ohne Titel',
+		composer: song.composer ?? '',
+		notes,
+		stages
+	};
+}
