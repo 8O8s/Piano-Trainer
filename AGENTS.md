@@ -2,7 +2,8 @@
 
 ## Project snapshot
 - SvelteKit 3 + Svelte 5 + Vite 8 web app (JavaScript, ESM). Package manager: npm (`package-lock.json` present; `.npmrc` sets `engine-strict=true`).
-- Implemented so far: layout with navbar (issue #1), catalogue loading songs from MongoDB (#2), Netlify deployment (#3). Open issues #4–#8 are tracked on GitHub. [README.md](README.md) holds the course documentation and still contains `<!-- TODO -->` placeholders.
+- All planned issues #1–#8 are implemented: layout/navbar, catalogue, Netlify deployment, MIDI import with stages, edit/delete, practice page (piano roll, keyboard, sound), stage status/progress, home page «Weiter lernen» with drag & drop import. [README.md](README.md) holds the course documentation and still contains `<!-- TODO -->` placeholders.
+- Workflow: one branch + PR per issue via the skill `issue-umsetzen`; the human reviews and merges. Several open PRs that append to [docs/ki-einsatz.md](docs/ki-einsatz.md) conflict at the end of the file: resolve by merging `main` and keep every row (including filled-in «Eigene Prüfung» texts).
 - Live app: https://kevins-piano-trainer.netlify.app/ (every push to `main` deploys; PRs get Netlify deploy previews that use the same database).
 
 ## Commands
@@ -13,7 +14,7 @@ Run from the repo root:
 - Preview production build: `npm run preview`
 - SvelteKit type/sync prep: `npm run prepare` (also configured as `prepare` script)
 
-No lint or test scripts are configured in [package.json](package.json), and no lint/test config files are present. There is currently no single-test command.
+No lint or test scripts are configured in [package.json](package.json), and no lint/test config files are present. There is currently no single-test command. Pure helpers (`music.js`, `server/midi.js`, `server/validation.js`) can be checked with `node --input-type=module -e …`; do not test writes against the database from `.env`, it is the live database.
 
 ## Architecture and key files
 - [vite.config.js](vite.config.js): registers `@sveltejs/kit/vite`; forces Svelte 5 runes mode for project files (`runes: ({ filename }) => filename.split(/[/\\]/).includes('node_modules') ? undefined : true`) and configures `@sveltejs/adapter-netlify` with `{ edge: false, split: false, publish: 'build' }`.
@@ -21,8 +22,15 @@ No lint or test scripts are configured in [package.json](package.json), and no l
 - [src/env.js](src/env.js): declares env vars with `defineEnvVars` (`DB_URI`); import them server-side from `$app/env/private`.
 - [src/routes/+layout.svelte](src/routes/+layout.svelte): root layout with `Navbar`, global CSS variables (`--color-cream`, `--color-surface`, `--color-accent`, …), serif font and safe-area padding for tablets.
 - [src/lib/components/Navbar.svelte](src/lib/components/Navbar.svelte): logo + «Katalog» / «Import», active section via `aria-current`.
-- [src/lib/server/db.js](src/lib/server/db.js): shared lazy `MongoClient` (database `piano-trainer`, collection `songs`, 5 s server selection timeout) and query helpers such as `getSongs()`.
-- Routes: [src/routes/+page.svelte](src/routes/+page.svelte) (home placeholder), [src/routes/katalog/](src/routes/katalog/) (song list via `+page.server.js`, empty and DB-error states), [src/routes/import/](src/routes/import/) (placeholder).
+- [src/lib/server/db.js](src/lib/server/db.js): shared lazy `MongoClient` (database `piano-trainer`, collection `songs`, 5 s server selection timeout) and all queries: `getSongs`, `getRecentSongs`, `createSong`, `getSongById`, `updateSong`, `deleteSong`, `getSongForPractice` (also sets `lastPracticedAt`), `setStageStatus`. Invalid ids return `null`/`false` instead of throwing.
+- [src/lib/server/midi.js](src/lib/server/midi.js): `parseMidi()` with `@tonejs/midi` (CommonJS: use the default import) → notes with `bar`, stages of 4 bars, title from file name; `MidiImportError` messages are user-facing German.
+- [src/lib/server/validation.js](src/lib/server/validation.js): `validateSongFields()` for the edit form (title required, max 200 chars, source must be http(s)).
+- [src/lib/music.js](src/lib/music.js) (shared client/server): key range and key layout (piano roll and keyboard use the same geometry), `notesForStage`, `nextStageAfter`, `STATUS_VALUES` (`offen`, `am-ueben`, `kann-ich`) and labels.
+- [src/lib/audio.js](src/lib/audio.js) (browser only): simple Web Audio synth; the `AudioContext` must be created in a click handler (Safari/iPad).
+- Components in [src/lib/components/](src/lib/components/): `Navbar`, `MidiImportForm` (posts to `/import`, reads errors from `page.form`, drag & drop), `SongCard`, `ProgressBar`, `StageStatus`, `PianoRoll`, `Keyboard`.
+- Routes: `/` (recent songs + import), `/katalog` (list, progress, «Bearbeiten»/«Üben»), `/import` (form action `default`), `/songs/[id]` (practice page, action `?/status`), `/songs/[id]/bearbeiten` (actions `?/save`, `?/delete`), [src/routes/+error.svelte](src/routes/+error.svelte) (German error page).
+- Song document (`songs`): `title`, `composer`, `source`, `license`, `createdAt`, `updatedAt`, `lastPracticedAt`, `ppq`, `durationSeconds`, `barCount`, `notes[] { midi, time, duration, velocity, track, bar }`, `stages[] { number, startBar, endBar, status }`.
+- Links to `/songs/[id]` use `data-sveltekit-preload-data="tap"`, because its `load` updates `lastPracticedAt` and hover-preloading would count as practising.
 - [src/lib/index.js](src/lib/index.js): placeholder for `$lib` / `#lib` exports.
 - [src/app.html](src/app.html): HTML shell; [static/](static/) holds static assets (e.g. `robots.txt`).
 - [docs/](docs/): course/project artifacts by phase (`01-understand` ... `05-validate`) plus [docs/ki-einsatz.md](docs/ki-einsatz.md) for the KI log.
@@ -35,7 +43,7 @@ No lint or test scripts are configured in [package.json](package.json), and no l
 - **KI log**: record AI-assisted work in [docs/ki-einsatz.md](docs/ki-einsatz.md) when the task falls under the project’s KI documentation practice.
 
 ## Product
-Piano-Trainer: web app for self-taught piano learners. Users import MIDI files of their favourite pieces, practise them with sheet music and a virtual keyboard, and track their progress. 
+Piano-Trainer: web app for self-taught piano learners. Users import MIDI files of their favourite pieces, practise them stage by stage with a piano roll (deliberately instead of sheet music, see README 3.4.1) and a virtual keyboard, and track their progress. 
 
 ## Stack
 - Persistence: MongoDB Atlas (connection string in `.env` and as Netlify env var `DB_URI`, never committed)
