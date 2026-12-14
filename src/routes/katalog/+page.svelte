@@ -35,7 +35,8 @@
 					</span>
 					<span class="buttons">
 						<a class="edit-button" href="/songs/{song.id}/bearbeiten">Bearbeiten</a>
-						<a class="practice-button" href="/songs/{song.id}">Üben</a>
+						<!-- Preload only on tap: loading the practice page updates lastPracticedAt -->
+						<a class="practice-button" href="/songs/{song.id}" data-sveltekit-preload-data="tap">Üben</a>
 					</span>
 				</li>
 			{/each}
