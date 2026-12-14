@@ -1,5 +1,6 @@
 <script>
 	import { page } from '$app/state';
+	import ProgressBar from '#lib/components/ProgressBar.svelte';
 
 	/** @type {import('./$types').PageProps} */
 	let { data } = $props();
@@ -30,9 +31,14 @@
 		<ul class="song-list">
 			{#each data.songs as song (song.id)}
 				<li>
-					<span class="song-name">
-						{song.title}{#if song.composer}&nbsp;– {song.composer}{/if}
-					</span>
+					<div class="song-info">
+						<span class="song-name">
+							{song.title}{#if song.composer}&nbsp;– {song.composer}{/if}
+						</span>
+						{#if song.stageCount > 0}
+							<ProgressBar done={song.doneCount} total={song.stageCount} />
+						{/if}
+					</div>
 					<span class="buttons">
 						<a class="edit-button" href="/songs/{song.id}/bearbeiten">Bearbeiten</a>
 						<!-- Preload only on tap: loading the practice page updates lastPracticedAt -->
@@ -67,6 +73,13 @@
 		gap: 1rem;
 		padding: 0.75rem 1rem;
 		background: #d9d9d9;
+	}
+
+	.song-info {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		min-width: 0;
 	}
 
 	.song-name {
