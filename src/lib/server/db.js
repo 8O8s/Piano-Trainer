@@ -1,4 +1,4 @@
-import { MongoClient } from 'mongodb';
+import { MongoClient, ObjectId } from 'mongodb';
 import { DB_URI } from '$app/env/private';
 
 const DB_NAME = 'piano-trainer';
@@ -51,4 +51,37 @@ export async function getSongs() {
 		title: song.title ?? 'Ohne Titel',
 		composer: song.composer ?? ''
 	}));
+}
+
+/**
+ * Stores a new song and returns its id.
+ * @param {Record<string, unknown>} song
+ * @returns {Promise<string>}
+ */
+export async function createSong(song) {
+	const db = await getDb();
+	const result = await db.collection('songs').insertOne({ ...song, createdAt: new Date() });
+	return result.insertedId.toString();
+}
+
+/**
+ * Returns a song summary by id, or null if the id is invalid or unknown.
+ * @param {string} id
+ * @returns {Promise<{ id: string, title: string, composer: string, stageCount: number } | null>}
+ */
+export async function getSongById(id) {
+	if (!ObjectId.isValid(id) || !/^[0-9a-f]{24}$/i.test(id)) return null;
+
+	const db = await getDb();
+	const song = await db
+		.collection('songs')
+		.findOne({ _id: new ObjectId(id) }, { projection: { title: 1, composer: 1, stages: 1 } });
+	if (!song) return null;
+
+	return {
+		id: song._id.toString(),
+		title: song.title ?? 'Ohne Titel',
+		composer: song.composer ?? '',
+		stageCount: Array.isArray(song.stages) ? song.stages.length : 0
+	};
 }
