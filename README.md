@@ -173,6 +173,7 @@ Beschreibt die Gestaltung und Interaktion.
 - **User Interface Design:** _[Screenshots der wichtigsten Screens der FERTIGEN App mit kurzen Erläuterungen]_
   <!-- TODO: Für die 15 Punkte «Nutzerzentrierung» zeigen, dass das Mockup verwendet wurde: Mockup-Screen und App-Screen nebeneinander stellen. -->
 - **Designentscheidungen:** _[zentrale Entscheidungen und Begründungen, z. B. Feedback-Meldungen beim Import, Bestätigung vor dem Löschen, Ladeanzeige]_
+  - **Piano-Roll statt Notenblatt (bewusste Abweichung vom Mockup):** Die Zielgruppe sind Lernende ohne sichere Notenkenntnisse. Eine Piano-Roll zeigt direkt, welche Taste wann und wie lange gespielt wird, und liegt genau über der virtuellen Klaviatur. Ein Notenblatt aus MIDI-Daten wäre zudem oft schwer lesbar, da MIDI keine Notation (Vorzeichen, Balken, Stimmen) enthält.
 
 #### 3.4.2. Umsetzung (Technik)
 Fasst die technische Realisierung zusammen.
