@@ -46,16 +46,42 @@ export async function getSongs() {
 		.sort({ title: 1 })
 		.toArray();
 
-	return songs.map((song) => {
-		const stages = Array.isArray(song.stages) ? song.stages : [];
-		return {
-			id: song._id.toString(),
-			title: song.title ?? 'Ohne Titel',
-			composer: song.composer ?? '',
-			stageCount: stages.length,
-			doneCount: stages.filter((s) => s.status === 'kann-ich').length
-		};
-	});
+	return songs.map(toSummary);
+}
+
+/**
+ * Returns the most recently practised songs, newest first.
+ * @param {number} [limit]
+ * @returns {Promise<SongSummary[]>}
+ */
+export async function getRecentSongs(limit = 3) {
+	const db = await getDb();
+	const songs = await db
+		.collection('songs')
+		.find(
+			{ lastPracticedAt: { $exists: true } },
+			{ projection: { title: 1, composer: 1, 'stages.status': 1 } }
+		)
+		.sort({ lastPracticedAt: -1 })
+		.limit(limit)
+		.toArray();
+
+	return songs.map(toSummary);
+}
+
+/**
+ * @param {import('mongodb').WithId<import('mongodb').Document>} song
+ * @returns {SongSummary}
+ */
+function toSummary(song) {
+	const stages = Array.isArray(song.stages) ? song.stages : [];
+	return {
+		id: song._id.toString(),
+		title: song.title ?? 'Ohne Titel',
+		composer: song.composer ?? '',
+		stageCount: stages.length,
+		doneCount: stages.filter((/** @type {{ status?: string }} */ s) => s.status === 'kann-ich').length
+	};
 }
 
 /**
