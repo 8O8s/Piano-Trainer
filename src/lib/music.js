@@ -93,3 +93,25 @@ export const STATUS_LABELS = /** @type {Record<string, string>} */ ({
 	'am-ueben': 'am Üben',
 	'kann-ich': 'kann ich'
 });
+
+/** Allowed stage status values, in learning order. */
+export const STATUS_VALUES = /** @type {const} */ (['offen', 'am-ueben', 'kann-ich']);
+
+/**
+ * Picks the stage to continue with after `number`: the next «offen» stage after it
+ * (wrapping around), otherwise the next «am Üben» stage. Returns null if all are «kann ich».
+ * @param {{ number: number, status: string }[]} stages
+ * @param {number} number
+ * @returns {number | null}
+ */
+export function nextStageAfter(stages, number) {
+	const ordered = [
+		...stages.filter((s) => s.number > number),
+		...stages.filter((s) => s.number <= number)
+	];
+	for (const status of ['offen', 'am-ueben']) {
+		const next = ordered.find((s) => s.status === status);
+		if (next) return next.number;
+	}
+	return null;
+}

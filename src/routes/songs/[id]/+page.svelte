@@ -1,12 +1,26 @@
 <script>
 	import { onDestroy, onMount } from 'svelte';
+	import { enhance } from '$app/forms';
 	import Keyboard from '#lib/components/Keyboard.svelte';
 	import PianoRoll from '#lib/components/PianoRoll.svelte';
+	import StageStatus from '#lib/components/StageStatus.svelte';
 	import { getAudioContext, playNote, setVolume, stopAll } from '#lib/audio.js';
-	import { STATUS_LABELS, keyRange, notesForStage } from '#lib/music.js';
+	import {
+		STATUS_LABELS,
+		STATUS_VALUES,
+		keyRange,
+		nextStageAfter,
+		notesForStage
+	} from '#lib/music.js';
 
 	/** @type {import('./$types').PageProps} */
-	let { data } = $props();
+	let { data, form } = $props();
+
+	const STATUS_ICONS = /** @type {Record<string, string>} */ ({
+		offen: '○',
+		'am-ueben': '◐',
+		'kann-ich': '✓'
+	});
 
 	const SETTINGS_KEY = 'piano-trainer:practice-settings';
 
@@ -17,6 +31,7 @@
 	let soundOn = $state(true);
 	let volume = $state(0.7);
 	let settingsLoaded = $state(false);
+	let savingStatus = $state(false);
 
 	const song = $derived(data.song);
 	const range = $derived(keyRange(song.notes));
@@ -25,6 +40,9 @@
 		stage ? notesForStage(song.notes, stage) : { notes: [], duration: 0 }
 	);
 	const trackCount = $derived(new Set(song.notes.map((n) => n.track)).size);
+	const allDone = $derived(
+		song.stages.length > 0 && song.stages.every((s) => s.status === 'kann-ich')
+	);
 
 	/** Notes sounding at the current position: MIDI note -> track */
 	const active = $derived.by(() => {
@@ -154,7 +172,7 @@
 							<span class="stage-name">
 								Etappe {s.number} · Takt {s.startBar}{s.endBar > s.startBar ? `–${s.endBar}` : ''}
 							</span>
-							<span class="status status-{s.status}">{STATUS_LABELS[s.status] ?? s.status}</span>
+							<StageStatus status={s.status} />
 						</button>
 					</li>
 				{/each}
@@ -162,6 +180,56 @@
 		</nav>
 
 		<section class="player" aria-label="Übungsbereich">
+			{#if allDone}
+				<p class="done-message" role="status">Geschafft! Du kannst den ganzen Song.</p>
+			{/if}
+
+			{#if stage}
+				<form
+					class="status-form"
+					method="POST"
+					action="?/status"
+					use:enhance={({ formData }) => {
+						const newStatus = formData.get('status');
+						const number = Number(formData.get('stage'));
+						savingStatus = true;
+						return async ({ result, update }) => {
+							// Reloads the song, so list, progress and «Geschafft!» stay in sync
+							await update({ reset: false });
+							savingStatus = false;
+							if (result.type === 'success' && newStatus === 'kann-ich') {
+								const next = nextStageAfter(data.song.stages, number);
+								if (next !== null) selectStage(next);
+							}
+						};
+					}}
+				>
+					<input type="hidden" name="stage" value={stage.number} />
+					<span class="status-label" id="status-label">Status von Etappe {stage.number}:</span>
+					<div class="status-buttons" role="group" aria-labelledby="status-label">
+						{#each STATUS_VALUES as value (value)}
+							<button
+								type="submit"
+								name="status"
+								{value}
+								class="status-button status-{value}"
+								aria-pressed={stage.status === value}
+								disabled={savingStatus}
+							>
+								<span aria-hidden="true">{STATUS_ICONS[value]}</span>
+								{STATUS_LABELS[value]}
+							</button>
+						{/each}
+					</div>
+					{#if savingStatus}
+						<span class="saving" role="status">Wird gespeichert …</span>
+					{/if}
+					{#if form?.statusError}
+						<p class="status-error" role="alert">{form.statusError}</p>
+					{/if}
+				</form>
+			{/if}
+
 			<div class="controls">
 				{#if playing}
 					<button type="button" class="primary" onclick={pause}>Pause</button>
@@ -334,12 +402,66 @@
 		font-size: 1.05rem;
 	}
 
-	.status {
-		font-size: 0.9rem;
-		padding: 0 0.4rem;
-		border-radius: 3px;
-		background: #fff;
-		border: 1px solid #999;
+	.done-message {
+		margin: 0 0 1rem;
+		padding: 0.75rem 1rem;
+		background: #e3f4ea;
+		border-left: 4px solid var(--color-accent);
+		font-size: 1.2rem;
+	}
+
+	.status-form {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+		margin-bottom: 1rem;
+		padding-bottom: 1rem;
+		border-bottom: 1px solid #ddd;
+	}
+
+	.status-label {
+		font-size: 1.05rem;
+	}
+
+	.status-buttons {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	/* Pressed state uses the status colour; the text always names the status */
+	.status-button[aria-pressed='true'] {
+		border-width: 2px;
+		font-weight: bold;
+	}
+
+	.status-button.status-offen[aria-pressed='true'] {
+		background: #ededed;
+		border-color: #555;
+		color: #222;
+	}
+
+	.status-button.status-am-ueben[aria-pressed='true'] {
+		background: #fff3cd;
+		border-color: #c28a00;
+		color: #5c4200;
+	}
+
+	.status-button.status-kann-ich[aria-pressed='true'] {
+		background: #e3f4ea;
+		border-color: var(--color-accent);
+		color: #0a5732;
+	}
+
+	.saving {
+		color: #555;
+	}
+
+	.status-error {
+		flex-basis: 100%;
+		margin: 0;
+		color: #b00020;
 	}
 
 	.controls {

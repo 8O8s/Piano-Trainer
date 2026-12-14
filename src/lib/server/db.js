@@ -30,7 +30,7 @@ async function getDb() {
 }
 
 /**
- * @typedef {{ id: string, title: string, composer: string }} SongSummary
+ * @typedef {{ id: string, title: string, composer: string, stageCount: number, doneCount: number }} SongSummary
  */
 
 /**
@@ -41,16 +41,21 @@ export async function getSongs() {
 	const db = await getDb();
 	const songs = await db
 		.collection('songs')
-		.find({}, { projection: { title: 1, composer: 1 } })
+		.find({}, { projection: { title: 1, composer: 1, 'stages.status': 1 } })
 		.collation({ locale: 'de' })
 		.sort({ title: 1 })
 		.toArray();
 
-	return songs.map((song) => ({
-		id: song._id.toString(),
-		title: song.title ?? 'Ohne Titel',
-		composer: song.composer ?? ''
-	}));
+	return songs.map((song) => {
+		const stages = Array.isArray(song.stages) ? song.stages : [];
+		return {
+			id: song._id.toString(),
+			title: song.title ?? 'Ohne Titel',
+			composer: song.composer ?? '',
+			stageCount: stages.length,
+			doneCount: stages.filter((s) => s.status === 'kann-ich').length
+		};
+	});
 }
 
 /**
@@ -173,4 +178,21 @@ export async function getSongForPractice(id) {
 		notes,
 		stages
 	};
+}
+
+/**
+ * Sets the status of one stage. Returns false if the song or the stage does not exist.
+ * @param {string} id
+ * @param {number} stageNumber
+ * @param {'offen' | 'am-ueben' | 'kann-ich'} status
+ */
+export async function setStageStatus(id, stageNumber, status) {
+	const _id = toObjectId(id);
+	if (!_id) return false;
+
+	const db = await getDb();
+	const result = await db
+		.collection('songs')
+		.updateOne({ _id, 'stages.number': stageNumber }, { $set: { 'stages.$.status': status } });
+	return result.matchedCount === 1;
 }
