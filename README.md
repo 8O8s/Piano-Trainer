@@ -177,13 +177,25 @@ Beschreibt die Gestaltung und Interaktion.
 
 #### 3.4.2. Umsetzung (Technik)
 Fasst die technische Realisierung zusammen.
-- **Technologie-Stack:** SvelteKit 3 (verbindliche Vorgabe), MongoDB (Persistenz), Netlify (Deployment). _[Verwendete Bibliotheken ergänzen, z. B. für das Einlesen der MIDI-Dateien und die Notendarstellung]_
-- **Tooling:** Visual Studio Code, Git & GitHub, Figma. _[weitere Tools]_
-- **Vorgehen bei der Implementierung:** _[Grundgerüst mit `npx sv create`, AGENTS.md angelegt, Routen und Komponenten geplant, Hauptworkflow Schritt für Schritt umgesetzt, danach Validierung/Fehlermeldungen, zum Schluss UI-Feinschliff. Für Details zum KI-Einsatz siehe Kap. 6.]_
-- **Struktur & Komponenten:** _[Routen (z. B. `/`, `/katalog`, `/import`, `/songs/[id]`), wichtige Komponenten (z. B. Navbar, SongCard, UploadDropzone, Notenblatt, Klaviatur)]_
-- **Daten & Schnittstellen:** _[MongoDB-Collections und Felder (z. B. `songs`: Titel, Komponist, Notendaten, importiert am; Fortschritt pro Song), Laden über `+page.server.js`, Erfassen/Bearbeiten über Form Actions]_
+- **Technologie-Stack:** SvelteKit 3 (verbindliche Vorgabe) mit Svelte 5 (Runes) und Vite 8, MongoDB Atlas (Persistenz, offizieller `mongodb`-Treiber), Netlify (Deployment über `@sveltejs/adapter-netlify`, Node 22). Zusätzliche Bibliothek: `@tonejs/midi` (MIT) zum Einlesen der MIDI-Dateien. Piano-Roll und Klaviatur sind selbst gebaut (SVG bzw. HTML/CSS), der Ton wird ohne weitere Bibliothek über die Web Audio API erzeugt.
+- **Tooling:** Visual Studio Code, Git & GitHub (Issues, Pull Requests, GitHub CLI `gh`), Figma, MongoDB Atlas, Netlify (inkl. Deploy-Vorschau pro Pull Request), Claude Code und GitHub Copilot als KI-Assistenten (siehe Kap. 6).
+- **Vorgehen bei der Implementierung:** Grundgerüst mit `npx sv create`, danach `AGENTS.md` mit Projektkontext und Arbeitsregeln angelegt. Die Anforderungen wurden in 8 GitHub-Issues mit Akzeptanzkriterien aufgeteilt (Layout → Katalog → Deployment → Import → Bearbeiten/Löschen → Übungsseite → Etappen-Status → Startseite) und der Reihe nach umgesetzt. Jedes Issue: eigener Branch, Plan vorab freigeben, Umsetzung in kleinen Commits, Selbstprüfung (Build, Akzeptanzkriterien), Pull Request mit Testanleitung, Prüfung und Merge durch mich. Dieser Ablauf ist als Agent-Skill `issue-umsetzen` festgehalten (`.agents/skills/issue-umsetzen/SKILL.md`). Das Deployment wurde früh eingerichtet (Issue #3), jeder Merge auf `main` wird automatisch auf Netlify veröffentlicht. Für Details zum KI-Einsatz siehe Kap. 6.
+- **Struktur & Komponenten:**
+  - Routen: `/` (Startseite «Weiter lernen» + Import), `/katalog` (alle Songs mit Fortschritt), `/import` (MIDI-Import), `/songs/[id]` (Übungsseite), `/songs/[id]/bearbeiten` (Bearbeiten/Löschen), eigene deutsche Fehlerseite (`+error.svelte`).
+  - Komponenten (`src/lib/components/`): `Navbar`, `MidiImportForm` (Dateiauswahl und Drag & Drop, auf Startseite und Import-Seite verwendet), `SongCard`, `ProgressBar`, `StageStatus`, `PianoRoll`, `Keyboard`.
+  - Server-Code (`src/lib/server/`): `db.js` (alle Datenbankzugriffe), `midi.js` (MIDI einlesen, Etappen bilden), `validation.js` (Formularprüfung). Gemeinsame Hilfsfunktionen für Browser und Server in `src/lib/music.js`, Ton in `src/lib/audio.js`.
+- **Daten & Schnittstellen:**
+  - Eine Collection `songs` in der Datenbank `piano-trainer`. Ein Dokument enthält Titel, Komponist/Interpret, Quelle, Lizenz, `createdAt`, `updatedAt`, `lastPracticedAt`, die Noten (`notes`: Tonhöhe, Startzeit, Dauer, Anschlagstärke, Spur, Takt) und die Etappen (`stages`: Nummer, Start- und Endtakt, Status `offen` / `am-ueben` / `kann-ich`). Fortschritt und Lernstand stehen damit direkt im Song.
+  - Laden über `+page.server.js` (`load`); Erfassen und Ändern über Form Actions mit `use:enhance`: Import (`/import`), Speichern und Löschen (`?/save`, `?/delete`), Status setzen (`?/status`).
+  - Der Connection-String steht nur in `.env` bzw. als Umgebungsvariable `DB_URI` auf Netlify und wird über `$app/env/private` gelesen.
 - **Deployment:** Link siehe «Aktuelle App» in der [Projektübersicht](#projektübersicht--zugänge).
-- **Besondere Entscheidungen:** _[z. B. MIDI-Dateien vor dem Speichern in Noten-JSON umwandeln; Web MIDI API nur in Chromium-Browsern → Bedienung auch ohne Klavier möglich]_
+- **Besondere Entscheidungen:**
+  - MIDI-Dateien werden beim Import auf dem Server in Noten-JSON umgewandelt und nur so gespeichert, nicht als Datei. Gespeichert wird erst, wenn das Einlesen geklappt hat; beschädigte Dateien oder Dateien ohne Noten werden mit einer verständlichen Meldung abgelehnt (max. 2 MB).
+  - Etappen à 4 Takte werden beim Import automatisch gebildet; den Takt jeder Note berechnet `@tonejs/midi` auch bei Taktwechseln.
+  - Piano-Roll und Klaviatur verwenden dieselbe Tasten-Geometrie, damit die Balken exakt über den Tasten liegen.
+  - Der Ton entsteht im Browser über die Web Audio API; der Audio-Kontext wird erst beim Klick auf «Abspielen» erzeugt, weil Safari auf dem iPad Ton sonst blockiert.
+  - Links zur Übungsseite laden die Daten erst beim Antippen vor, weil das Öffnen `lastPracticedAt` setzt und sonst schon das Darüberfahren mit der Maus als «geübt» zählen würde.
+  - Fehler werden abgefangen und auf Deutsch angezeigt (z. B. Datenbank nicht erreichbar, «Song nicht gefunden»), statt dass die Seite abstürzt.
 
 ### 3.5 Validate
 
