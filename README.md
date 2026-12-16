@@ -15,7 +15,7 @@
 | Verfasser/in | Hou Yün Kevin Chiu, VZBISa |
 | GitHub-Repository | _[Link]_ <!-- TODO: Falls privat: mmeisterhans und bkuehnis als Collaborators hinzufügen --> |
 | Aktuelle App | [kevins-piano-trainer.netlify.app](https://kevins-piano-trainer.netlify.app/) |
-| Getestete Version | _[Link; Commit/Tag]_ <!-- TODO: Vor der Evaluation in Woche 14 einen Git-Tag setzen (z. B. v1.0-evaluation) und diesen Stand SEPARAT deployen (z. B. zweite Netlify-Site oder Branch-Deploy), damit er nach weiteren Änderungen noch erreichbar ist --> |
+| Getestete Version | [v1.0-evaluation](https://github.com/8O8s/Piano-Trainer/tree/v1.0-evaluation) (Commit `62303d3`) |
 | Testzugänge | Nicht erforderlich <!-- TODO: anpassen, falls du ein Login einbaust --> |
 | Figma / Referenz-Mockup | [Piano-Trainer-Mockup (Figma)](https://www.figma.com/proto/5hwMjN6AA9EB78zNbcKmln/Piano-Trainer-Mockup?node-id=1-287) <!-- TODO: prüfen, dass der Link ohne Login für alle sichtbar ist --> |
 | Weitere Artefakte [Optional] | _[z. B. GitHub-Projektboard, User Journey Map als Bild in `docs/`]_ |
@@ -201,7 +201,7 @@ Fasst die technische Realisierung zusammen.
 
 > **Hinweis:** Die Evaluation muss nachvollziehbar dokumentiert sein. Belegt die beschriebenen Beobachtungen und Resultate durch geeignete Nachweise und verlinkt diese im Feld «Nachweise». Die Materialien können im Repository abgelegt oder im Anhang aufgeführt werden. Personenbezogene Angaben sind zu anonymisieren.
 
-- **Getestete Version:** Separat deployt; Link und Commit/Tag siehe «Getestete Version» in der [Projektübersicht](#projektübersicht--zugänge).
+- **Getestete Version:** Link und Commit/Tag siehe «Getestete Version» in der [Projektübersicht](#projektübersicht--zugänge).
 - **Ziele der Prüfung:** _[z. B. Finden Nutzer:innen den Import ohne Hilfe? Ist der Hauptworkflow verständlich? Werden die Annahmen aus Kap. 2 bestätigt?]_
 - **Vorgehen:** _[moderiert/unmoderiert; remote/on-site]_
 - **Stichprobe:** _[Profil der Testpersonen, anonymisiert (z. B. P1–P5); Anzahl]_
