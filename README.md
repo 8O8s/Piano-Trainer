@@ -201,15 +201,48 @@ Fasst die technische Realisierung zusammen.
 
 > **Hinweis:** Die Evaluation muss nachvollziehbar dokumentiert sein. Belegt die beschriebenen Beobachtungen und Resultate durch geeignete Nachweise und verlinkt diese im Feld «Nachweise». Die Materialien können im Repository abgelegt oder im Anhang aufgeführt werden. Personenbezogene Angaben sind zu anonymisieren.
 
-- **Getestete Version:** Link und Commit/Tag siehe «Getestete Version» in der [Projektübersicht](#projektübersicht--zugänge).
-- **Ziele der Prüfung:** _[z. B. Finden Nutzer:innen den Import ohne Hilfe? Ist der Hauptworkflow verständlich? Werden die Annahmen aus Kap. 2 bestätigt?]_
-- **Vorgehen:** _[moderiert/unmoderiert; remote/on-site]_
-- **Stichprobe:** _[Profil der Testpersonen, anonymisiert (z. B. P1–P5); Anzahl]_
-- **Aufgaben/Szenarien:** _[ausformulierte Testaufgaben, z. B. «Du hast die MIDI-Datei von Satie – Gymnopédie Nr. 1 heruntergeladen. Importiere sie und beginne zu üben.»]_
-- **Kennzahlen & Beobachtungen:** _[Erfolgsquote pro Aufgabe, Zeitbedarf, Fehler, qualitative Findings]_
-- **Nachweise:** _[Links auf anonymisierte Testprotokolle und die Auswertungstabelle, z. B. `docs/05-validate/`]_
-- **Zusammenfassung der Resultate:** _[2–4 Sätze]_
-- **Abgeleitete Verbesserungen:** _[priorisiert und begründet; am besten je ein GitHub-Issue verlinken; umgesetzte Verbesserungen mit Vorher/Nachher]_
+- **Getestete Version:** Link und Commit/Tag siehe «Getestete Version» in der [Projektübersicht](#projektübersicht--zugänge). Bei den Tests vom 16.12.2026 war Commit `f4cf4b5` online. Er unterscheidet sich vom Tag nur in `README.md` und `docs/ki-einsatz.md`; die App ist identisch.
+- **Ziele der Prüfung:**
+  - *Import:* Finden Testpersonen ohne Hilfe heraus, wie sie ein eigenes Stück hinzufügen?
+  - *Bearbeitungsformular:* Können sie die Angaben zum Song anpassen, und merken sie, dass gespeichert wurde?
+  - *Übungsseite:* Finden sie nach dem Speichern den Weg dorthin, und verstehen sie die Etappen und die farbigen Balken?
+  - *Lernfortschritt:* Können sie eine Etappe als gelernt markieren, und verstehen sie den Sprung zur nächsten Etappe?
+  - *Nutzerfreundlichkeit:* Wo zögern oder suchen sie, wo geben sie auf?
+- **Vorgehen:** Moderiert und vor Ort, rund 10 Minuten pro Person. Die Testpersonen bedienten die App selbst an meinem Laptop, mit eingeschaltetem Ton, und dachten dabei laut. Die Aufgaben lagen schriftlich vor. Ich beobachtete, protokollierte und half erst, wenn jemand nicht weiterkam. Am Schluss folgten offene Fragen zum Gesamteindruck.
+- **Stichprobe:** Zwei Mitstudierende, die den Prototyp vorher nicht kannten.
+
+  | Code | Profil | Klavier-Erfahrung | Datum |
+  |---|---|---|---|
+  | P1 | Mitstudierende Person | keine | 16.12.2026 |
+  | P2 | Mitstudierende Person | keine | 16.12.2026 |
+
+- **Aufgaben/Szenarien:** *Ausgangslage:* Du spielst seit Kurzem Klavier und bringst es dir selbst bei. Jetzt möchtest du dein Lieblingsstück «Für Elise» lernen. Eine Datei mit dem Stück hast du schon heruntergeladen. Sie liegt auf dem Desktop. Der Piano-Trainer ist im Browser geöffnet.
+  1. Du möchtest «Für Elise» mit dem Piano-Trainer lernen. Im Moment gibt es das Stück dort noch nicht. Das möchtest du ändern.
+  2. Dir fällt auf, dass die Angaben zu deinem Stück noch nicht stimmen. Du möchtest, dass dort «Für Elise» von Ludwig van Beethoven steht, damit du es später wiederfindest.
+  3. Heute hast du nur wenig Zeit und möchtest dich auf den Anfang des Stücks konzentrieren. Du möchtest hören, wie er klingt, und herausfinden, welche Tasten du als Erstes drücken musst.
+  4. Ein paar Tage später klappt der Anfang fehlerfrei. Das möchtest du festhalten, damit du beim nächsten Mal siehst, wo du weitermachen kannst.
+- **Kennzahlen & Beobachtungen:** Die Tests waren qualitativ ausgelegt. Erfolgsquote und Zeitbedarf pro Aufgabe wurden nicht gemessen.
+
+  *Positiv:* P1 beschrieb die App als intuitiv, die Beschriftungen als klar und die Darstellung als gut. P2 lobte die Übersicht über Stück und Etappen.
+
+  *Issue Map* (Schweregrad nach Nielsen: 0 = kein Problem, 1 = kosmetisch, 2 = klein, 3 = gross, 4 = Katastrophe):
+
+  | Nr. | Arbeitsschritt | Beobachtung / Wunsch | Person | Schweregrad | Entscheid |
+  |---|---|---|---|---|---|
+  | I1 | Importieren | Es war nicht klar, welches Dateiformat erlaubt ist, obwohl der Hinweis «.mid oder .midi» im Upload-Feld steht. | P2 | 3 | Ändern, hohe Priorität |
+  | I2 | Song bearbeiten | Nach dem Speichern bleibt man auf dem Formular. Gewünscht wurde der automatische Wechsel zum Katalog. | P1 | 2 | Ändern, hohe Priorität |
+  | I3 | Üben | Das Tempo lässt sich nicht ändern. | P2 | 2 | Ändern, hohe Priorität |
+  | I4 | Üben | Ein Notenblatt fehlt. | P1 | 2 | Ändern, hohe Priorität |
+  | I5 | Üben | Start und Stopp gehen nicht mit der Leertaste. | P2 | 1 | Ändern, tiefe Priorität (sehr kleiner Aufwand, zusammen mit I3) |
+
+- **Nachweise:** [Testkonzept](docs/05-validate/testkonzept.pdf), [Protokoll P1](docs/05-validate/protokoll-p1.md), [Protokoll P2](docs/05-validate/protokoll-p2.md)
+- **Zusammenfassung der Resultate:** Das Grundkonzept kam gut an: P1 fand die App intuitiv und klar beschriftet, P2 die Übersicht über Stück und Etappen gut. Das wichtigste Problem liegt am Anfang des Hauptworkflows, denn P2 war unklar, welche Dateien importiert werden können. Die übrigen Rückmeldungen betreffen vor allem fehlende Hilfen beim Üben (Tempo, Notenblatt, Leertaste). Die Stichprobe ist mit zwei Personen ohne Klavier-Erfahrung klein; Fortgeschrittene wie die Persona Emilia sind nicht vertreten.
+- **Abgeleitete Verbesserungen:**
+  1. **Erlaubtes Dateiformat verständlich erklären (I1, Issue [#28](https://github.com/8O8s/Piano-Trainer/issues/28)):** Wer hier scheitert, erreicht den Rest der App nicht.
+  2. **Nach dem Speichern zum Katalog weiterleiten (I2, Issue [#29](https://github.com/8O8s/Piano-Trainer/issues/29)):** Der gespeicherte Song ist sofort sichtbar, und der Weg zum Üben ist klar.
+  3. **Tempo ändern und Leertaste für Start/Stopp (I3 und I5, Issue [#30](https://github.com/8O8s/Piano-Trainer/issues/30)):** Langsames Üben ist zentral für schwierige Stellen und wurde schon in der Ausgangslage als Lücke von YouTube-Tutorials genannt.
+  4. **Notenansicht als Alternative zur Piano-Roll (I4, Issue [#31](https://github.com/8O8s/Piano-Trainer/issues/31)):** Die Piano-Roll war mit der Annahme begründet, dass die Zielgruppe keine Noten braucht (Kap. 3.4.1). Ausgerechnet eine Person ohne Klavier-Erfahrung wünschte sich aber ein Notenblatt. Zudem war es im Mockup vorgesehen. Die Ansicht wird darum umschaltbar ergänzt.
+
 
 ## 4. Erweiterungen [Optional]
 Dokumentiert hier Erweiterungen über den Mindestumfang hinaus. Ordnet jede Erweiterung einem der beiden Unterkapitel zu und beschreibt sie einzeln.
