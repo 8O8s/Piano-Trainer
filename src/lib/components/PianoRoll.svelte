@@ -2,18 +2,27 @@
 	import { keyLayout } from '#lib/music.js';
 
 	/**
-	 * @typedef {import('#lib/music.js').Note} Note
+	 * @typedef {import('#lib/music.js').HandNote} HandNote
 	 * @typedef {Object} Props
-	 * @property {Note[]} notes Notes of the stage, times relative to the stage start
+	 * @property {HandNote[]} notes Notes of the stage, times relative to the stage start
 	 * @property {number} duration Length of the stage in seconds
 	 * @property {number} from Lowest MIDI note (same as the keyboard)
 	 * @property {number} to Highest MIDI note (same as the keyboard)
 	 * @property {number} [position] Playback position in seconds
+	 * @property {'both' | 'right' | 'left'} [hand] Hand being practised; the other one is shown pale
 	 * @property {string} [label] Accessible description
 	 */
 
 	/** @type {Props} */
-	let { notes, duration, from, to, position = 0, label = 'Piano-Roll' } = $props();
+	let {
+		notes,
+		duration,
+		from,
+		to,
+		position = 0,
+		hand = 'both',
+		label = 'Piano-Roll'
+	} = $props();
 
 	// Time runs from the bottom (start, next to the keyboard) to the top (end)
 	const HEIGHT = 1000;
@@ -47,7 +56,8 @@
 			{@const played = note.time + note.duration <= position}
 			{@const sounding = note.time <= position && position < note.time + note.duration}
 			<rect
-				class="note track-{note.track < 2 ? note.track : 'other'}"
+				class="note {note.hand}"
+				class:pale={hand !== 'both' && note.hand !== hand}
 				class:played
 				class:sounding
 				x={key.x + 0.06}
@@ -91,16 +101,12 @@
 		vector-effect: non-scaling-stroke;
 	}
 
-	.track-0 {
-		fill: var(--track-0);
+	.right {
+		fill: var(--hand-right);
 	}
 
-	.track-1 {
-		fill: var(--track-1);
-	}
-
-	.track-other {
-		fill: var(--track-other);
+	.left {
+		fill: var(--hand-left);
 	}
 
 	.played {
@@ -110,6 +116,14 @@
 	.sounding {
 		stroke: #000;
 		stroke-width: 2;
+	}
+
+	.pale {
+		opacity: 0.25;
+	}
+
+	.pale.played {
+		opacity: 0.1;
 	}
 
 	.playhead {

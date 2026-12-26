@@ -5,7 +5,7 @@
 	 * @typedef {Object} Props
 	 * @property {number} from Lowest MIDI note
 	 * @property {number} to Highest MIDI note
-	 * @property {Map<number, number>} [active] Sounding notes: MIDI note -> track index
+	 * @property {Map<number, { hand: 'right' | 'left', pale: boolean }>} [active] Sounding notes by MIDI number
 	 */
 
 	/** @type {Props} */
@@ -23,8 +23,9 @@
 <div class="keyboard" role="img" aria-label="Klaviatur von {noteName(from)} bis {noteName(to)}">
 	{#each whiteKeys as key (key.midi)}
 		<div
-			class="key white track-{active.get(key.midi) ?? 'none'}"
+			class="key white {active.get(key.midi)?.hand ?? ''}"
 			class:active={active.has(key.midi)}
+			class:pale={active.get(key.midi)?.pale}
 			style={position(key.x, key.width)}
 		>
 			{#if key.midi % 12 === 0}
@@ -34,8 +35,9 @@
 	{/each}
 	{#each blackKeys as key (key.midi)}
 		<div
-			class="key black track-{active.get(key.midi) ?? 'none'}"
+			class="key black {active.get(key.midi)?.hand ?? ''}"
 			class:active={active.has(key.midi)}
+			class:pale={active.get(key.midi)?.pale}
 			style={position(key.x, key.width)}
 		></div>
 	{/each}
@@ -82,15 +84,20 @@
 		color: #666;
 	}
 
-	.active.track-0 {
-		background: var(--track-0);
+	.active.right {
+		background: var(--hand-right);
 	}
 
-	.active.track-1 {
-		background: var(--track-1);
+	.active.left {
+		background: var(--hand-left);
 	}
 
-	.active:not(.track-0):not(.track-1) {
-		background: var(--track-other);
+	/* The hand that is not being practised */
+	.active.right.pale {
+		background: var(--hand-right-pale);
+	}
+
+	.active.left.pale {
+		background: var(--hand-left-pale);
 	}
 </style>

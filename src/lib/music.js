@@ -71,11 +71,61 @@ export function keyLayout(from, to) {
  * @typedef {{ number: number, startBar: number, endBar: number, status: string }} Stage
  */
 
+/** Playback speeds offered on the practice page. */
+export const TEMPO_OPTIONS = [0.5, 0.75, 1];
+
+/** Choices for the hand to practise. */
+export const HAND_OPTIONS = /** @type {const} */ ([
+	{ value: 'both', label: 'Beide' },
+	{ value: 'right', label: 'Rechts' },
+	{ value: 'left', label: 'Links' }
+]);
+
+/** Without usable tracks, notes from here upwards count as right hand (C4). */
+const HAND_SPLIT = 60;
+
+/**
+ * @typedef {'right' | 'left'} Hand
+ * @typedef {Note & { hand: Hand }} HandNote
+ */
+
+/**
+ * Assigns every note of a song to a hand. With exactly two tracks containing notes, the one
+ * with the higher average pitch is the right hand. Otherwise notes are split at C4 (`estimated`).
+ * @param {Note[]} notes
+ * @returns {{ notes: HandNote[], estimated: boolean }}
+ */
+export function assignHands(notes) {
+	/** @type {Map<number, { sum: number, count: number }>} */
+	const tracks = new Map();
+	for (const note of notes) {
+		const entry = tracks.get(note.track) ?? { sum: 0, count: 0 };
+		entry.sum += note.midi;
+		entry.count++;
+		tracks.set(note.track, entry);
+	}
+
+	if (tracks.size === 2) {
+		const [a, b] = [...tracks].map(([track, { sum, count }]) => ({ track, average: sum / count }));
+		const rightTrack = a.average >= b.average ? a.track : b.track;
+		return {
+			notes: notes.map((n) => ({ ...n, hand: n.track === rightTrack ? 'right' : 'left' })),
+			estimated: false
+		};
+	}
+
+	return {
+		notes: notes.map((n) => ({ ...n, hand: n.midi >= HAND_SPLIT ? 'right' : 'left' })),
+		estimated: true
+	};
+}
+
 /**
  * Notes of one stage with times relative to the stage's first note.
- * @param {Note[]} notes
+ * @template {Note} T
+ * @param {T[]} notes
  * @param {Stage} stage
- * @returns {{ notes: Note[], duration: number }}
+ * @returns {{ notes: T[], duration: number }}
  */
 export function notesForStage(notes, stage) {
 	const inStage = notes.filter((n) => n.bar >= stage.startBar && n.bar <= stage.endBar);
