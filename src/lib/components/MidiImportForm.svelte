@@ -2,9 +2,13 @@
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
 
+	// Same limit as in the /import action, which still does the final check
+	const MAX_FILE_SIZE = 2 * 1024 * 1024;
+
 	let submitting = $state(false);
-	/** @type {FileList | undefined} */
-	let files = $state();
+	let fileName = $state('');
+	let fileError = $state(''); // problem found right after choosing, before submitting
+	let serverErrorDismissed = $state(false); // choosing another file hides the old server error
 
 	/** @type {HTMLInputElement | undefined} */
 	let input = $state();
@@ -12,9 +16,32 @@
 	let onlyFirstUsed = $state(false);
 
 	const dragging = $derived(dragDepth > 0);
-	const fileName = $derived(files?.[0]?.name ?? '');
-	// Errors come from the /import action, also when the form is embedded on another page
-	const error = $derived(/** @type {{ error?: string } | null} */ (page.form)?.error);
+	// Server errors come from the /import action, also when the form is embedded on another page
+	const serverError = $derived(/** @type {{ error?: string } | null} */ (page.form)?.error);
+	const error = $derived(fileError || (serverErrorDismissed ? '' : serverError));
+
+	/**
+	 * Quick check of extension and size; returns a user-facing message or an empty string.
+	 * @param {File} file
+	 */
+	function checkFile(file) {
+		if (!/\.midi?$/i.test(file.name)) {
+			return `${file.name} ist keine MIDI-Datei. Erlaubt sind .mid und .midi.`;
+		}
+		if (file.size > MAX_FILE_SIZE) return 'Die Datei ist zu gross (max. 2 MB).';
+		return '';
+	}
+
+	/** Checks the file now in the input (chosen or dropped); a wrong file is not kept. */
+	function onFileSelected() {
+		if (!input) return;
+		const file = input.files?.[0];
+		onlyFirstUsed = false;
+		serverErrorDismissed = true;
+		fileError = file ? checkFile(file) : '';
+		if (fileError) input.value = '';
+		fileName = file && !fileError ? file.name : '';
+	}
 
 	/** @param {DragEvent} event */
 	function onDragEnter(event) {
@@ -43,12 +70,11 @@
 		if (!dropped || dropped.length === 0 || !input) return;
 
 		// Put the (first) dropped file into the real file input, so the normal form submit sends it.
-		// The /import action checks the extension, as for a file chosen via the dialog.
 		const transfer = new DataTransfer();
 		transfer.items.add(dropped[0]);
 		input.files = transfer.files;
-		files = input.files;
-		onlyFirstUsed = dropped.length > 1;
+		onFileSelected();
+		onlyFirstUsed = dropped.length > 1 && !fileError;
 	}
 </script>
 
@@ -60,6 +86,8 @@
 		submitting = true;
 		return async ({ update }) => {
 			await update();
+			fileError = '';
+			serverErrorDismissed = false;
 			submitting = false;
 		};
 	}}
@@ -80,19 +108,21 @@
 			{#if dragging}
 				Datei hier loslassen
 			{:else}
-				{fileName || 'MIDI-Datei auswählen oder hierher ziehen (.mid oder .midi)'}
+				{fileName || 'MIDI-Datei auswählen oder hierher ziehen'}
 			{/if}
 		</span>
 		<input
 			type="file"
 			name="midi"
 			accept=".mid,.midi,audio/midi,audio/x-midi"
-			bind:files
 			bind:this={input}
-			onchange={() => (onlyFirstUsed = false)}
-			aria-describedby={error ? 'import-error' : undefined}
+			onchange={onFileSelected}
+			aria-invalid={error ? 'true' : undefined}
+			aria-describedby={error ? 'import-formats import-error' : 'import-formats'}
 		/>
 	</label>
+
+	<p id="import-formats" class="formats">Erlaubt: MIDI-Dateien (.mid, .midi), max. 2 MB</p>
 
 	{#if onlyFirstUsed}
 		<p class="hint" role="status">Es wird nur die erste Datei importiert.</p>
@@ -110,6 +140,21 @@
 			Importieren
 		{/if}
 	</button>
+
+	<details>
+		<summary>Was ist eine MIDI-Datei?</summary>
+		<p>
+			Eine MIDI-Datei enthält keine Tonaufnahme wie eine MP3 und kein Notenblatt wie ein PDF. Sie
+			speichert, welche Töne wann und wie lange gespielt werden. Daraus erstellt der Piano-Trainer
+			deine Übungsetappen.
+		</p>
+		<p>
+			Gemeinfreie Stücke findest du zum Beispiel beim
+			<a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener noreferrer"
+				>Mutopia Project (neuer Tab)</a
+			>.
+		</p>
+	</details>
 </form>
 
 <style>
@@ -153,6 +198,37 @@
 
 	.dropzone.dragging svg {
 		stroke: var(--color-accent);
+	}
+
+	.formats {
+		margin: 0;
+		font-size: 1.125rem;
+		text-align: center;
+	}
+
+	details {
+		width: 100%;
+		max-width: 40rem;
+	}
+
+	summary {
+		padding: 0.625rem 0; /* touch target of at least 44px */
+		font-size: 1.125rem;
+		cursor: pointer;
+	}
+
+	summary:focus-visible {
+		outline: 3px solid var(--color-text);
+		outline-offset: 3px;
+	}
+
+	details p {
+		margin: 0.5rem 0 0;
+		line-height: 1.5;
+	}
+
+	details a {
+		color: var(--color-text);
 	}
 
 	.hint {
@@ -231,6 +307,8 @@
 
 	.error {
 		margin: 0;
+		max-width: 100%;
+		overflow-wrap: anywhere;
 		color: #b00020;
 	}
 </style>

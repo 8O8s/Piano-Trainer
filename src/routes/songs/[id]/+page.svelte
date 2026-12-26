@@ -480,6 +480,8 @@
 		padding: 0 1rem;
 		border: 1px solid #999;
 		background: #fff;
+		/* Safari on iPad defaults to white text for submit buttons (white on white) */
+		color: var(--color-text);
 		font: inherit;
 		font-size: 1.05rem;
 		cursor: pointer;
