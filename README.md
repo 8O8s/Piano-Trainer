@@ -242,6 +242,37 @@ Fasst die technische Realisierung zusammen.
   2. **Nach dem Speichern zum Katalog weiterleiten (I2, Issue [#29](https://github.com/8O8s/Piano-Trainer/issues/29)):** Der gespeicherte Song ist sofort sichtbar, und der Weg zum Üben ist klar.
   3. **Tempo ändern und Leertaste für Start/Stopp (I3 und I5, Issue [#30](https://github.com/8O8s/Piano-Trainer/issues/30)):** Langsames Üben ist zentral für schwierige Stellen und wurde schon in der Ausgangslage als Lücke von YouTube-Tutorials genannt.
   4. **Notenansicht als Alternative zur Piano-Roll (I4, Issue [#31](https://github.com/8O8s/Piano-Trainer/issues/31)):** Die Piano-Roll war mit der Annahme begründet, dass die Zielgruppe keine Noten braucht (Kap. 3.4.1). Ausgerechnet eine Person ohne Klavier-Erfahrung wünschte sich aber ein Notenblatt. Zudem war es im Mockup vorgesehen. Die Ansicht wird darum umschaltbar ergänzt.
+- **Umgesetzte Verbesserungen (Vorher/Nachher):** Alle vier Verbesserungen sind seit dem 26.12.2026 umgesetzt und in der aktuellen App verfügbar. «Vorher» ist die getestete Version `v1.0-evaluation`.
+
+  | Nr. | Vorher | Nachher | Umsetzung |
+  |---|---|---|---|
+  | I1 | Das erlaubte Dateiformat stand nur in Klammern im Upload-Feld. Eine falsche Datei wurde erst nach «Importieren» gemeldet. | Eigene Zeile «Erlaubt: MIDI-Dateien (.mid, .midi), max. 2 MB» unter dem Feld und aufklappbare Erklärung «Was ist eine MIDI-Datei?». Eine falsche Datei wird sofort beim Auswählen gemeldet. | PR [#37](https://github.com/8O8s/Piano-Trainer/pull/37) |
+  | I2 | Nach dem Speichern blieb man auf dem Formular. | Nach dem Speichern erscheint der Katalog mit der Meldung «Änderungen gespeichert». Der Song ist hervorgehoben. | PR [#39](https://github.com/8O8s/Piano-Trainer/pull/39) |
+  | I3 | Das Tempo war nicht veränderbar. | Tempo 50 %, 75 % oder 100 %, auch während des Abspielens umschaltbar. | PR [#43](https://github.com/8O8s/Piano-Trainer/pull/43) |
+  | I4 | Es gab nur die Piano-Roll. | Umschalter «Piano-Roll / Noten» mit einer vereinfachten, mitlaufenden Notenansicht. | PR [#44](https://github.com/8O8s/Piano-Trainer/pull/44) |
+  | I5 | Die Leertaste startete und pausierte die Wiedergabe nicht. | Die Leertaste startet und pausiert die Wiedergabe. | PR [#43](https://github.com/8O8s/Piano-Trainer/pull/43) |
+
+  Die Auswahl der Hand und die Schleife aus PR #43 sind eigene Ideen und stammen nicht aus den Tests.
+
+  *Import (I1):*
+
+  | Vorher | Nachher (Erklärung aufgeklappt) |
+  |---|---|
+  | ![Import vorher: Dateiformat nur in Klammern im Upload-Feld](docs/05-validate/vorher-nachher/import-vorher.png) | ![Import nachher: Hinweis auf erlaubte Dateien und Erklärung zu MIDI-Dateien](docs/05-validate/vorher-nachher/import-nachher.png) |
+
+  *Nach dem Speichern (I2):*
+
+  | Vorher | Nachher |
+  |---|---|
+  | ![Speichern vorher: Meldung auf dem Formular](docs/05-validate/vorher-nachher/speichern-vorher.png) | ![Speichern nachher: Katalog mit Meldung und hervorgehobenem Song](docs/05-validate/vorher-nachher/speichern-nachher.png) |
+
+  *Übungsseite (I3, I4 und I5):*
+
+  | Vorher | Nachher (Notenansicht, 75 % Tempo) |
+  |---|---|
+  | ![Übungsseite vorher: nur Piano-Roll, kein Tempo](docs/05-validate/vorher-nachher/ueben-vorher.png) | ![Übungsseite nachher: Tempo, Hand, Schleife und Notenansicht](docs/05-validate/vorher-nachher/ueben-nachher.png) |
+
+  Die Verbesserungen habe ich selbst auf dem iPad geprüft. Ein zweiter Test mit P1 und P2 hat nicht stattgefunden. Ob sie die gefundenen Probleme für die Testpersonen lösen, ist darum noch offen.
 
 
 ## 4. Erweiterungen [Optional]
