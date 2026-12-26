@@ -4,12 +4,14 @@
 	import Keyboard from '#lib/components/Keyboard.svelte';
 	import PianoRoll from '#lib/components/PianoRoll.svelte';
 	import PracticeControls from '#lib/components/PracticeControls.svelte';
+	import SheetView from '#lib/components/SheetView.svelte';
 	import StageStatus from '#lib/components/StageStatus.svelte';
 	import { getAudioContext, playNote, setVolume, stopAll } from '#lib/audio.js';
 	import {
 		STATUS_LABELS,
 		STATUS_VALUES,
 		assignHands,
+		barStarts,
 		keyRange,
 		nextStageAfter,
 		notesForStage
@@ -36,6 +38,7 @@
 		hand: 'both',
 		quietOther: false,
 		loop: false,
+		view: 'roll',
 		showKeyboard: true,
 		soundOn: true,
 		volume: 0.7
@@ -48,7 +51,15 @@
 	const hands = $derived(assignHands(song.notes));
 	const stage = $derived(song.stages.find((s) => s.number === selectedNumber) ?? song.stages[0]);
 	const stageData = $derived(
-		stage ? notesForStage(hands.notes, stage) : { notes: [], duration: 0 }
+		stage ? notesForStage(hands.notes, stage) : { notes: [], duration: 0, start: 0 }
+	);
+	const songBars = $derived(barStarts(song.notes));
+	/** Bar lines of the stage including its end; none before the first note */
+	const barLines = $derived(
+		songBars
+			.filter(({ bar }) => stage && bar >= stage.startBar && bar <= stage.endBar + 1)
+			.map(({ bar, time }) => ({ bar, time: time - stageData.start }))
+			.filter(({ time }) => time > -0.01)
 	);
 	const allDone = $derived(
 		song.stages.length > 0 && song.stages.every((s) => s.status === 'kann-ich')
@@ -196,6 +207,7 @@
 	onMount(() => {
 		try {
 			const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
+			if (saved.view === 'roll' || saved.view === 'sheet') settings.view = saved.view;
 			if (typeof saved.showKeyboard === 'boolean') settings.showKeyboard = saved.showKeyboard;
 			if (typeof saved.soundOn === 'boolean') settings.soundOn = saved.soundOn;
 			if (typeof saved.volume === 'number') settings.volume = saved.volume;
@@ -209,8 +221,8 @@
 		// Do not overwrite saved settings with the defaults before they were read
 		if (!settingsLoaded) return;
 		// Tempo, hand and loop are deliberately not saved: every visit starts with the original
-		const { showKeyboard, soundOn, volume } = settings;
-		const saved = JSON.stringify({ showKeyboard, soundOn, volume });
+		const { view, showKeyboard, soundOn, volume } = settings;
+		const saved = JSON.stringify({ view, showKeyboard, soundOn, volume });
 		try {
 			localStorage.setItem(SETTINGS_KEY, saved);
 		} catch {
@@ -328,15 +340,27 @@
 			{#if stageData.notes.length === 0}
 				<p class="empty">In dieser Etappe gibt es keine Noten (Pause).</p>
 			{:else}
-				<PianoRoll
-					notes={stageData.notes}
-					duration={stageData.duration}
-					from={range.from}
-					to={range.to}
-					{position}
-					hand={settings.hand}
-					label="Piano-Roll der Etappe {stage?.number}: {stageData.notes.length} Noten"
-				/>
+				{#if settings.view === 'sheet'}
+					<SheetView
+						notes={stageData.notes}
+						duration={stageData.duration}
+						{barLines}
+						lastBar={stage?.endBar ?? 0}
+						{position}
+						hand={settings.hand}
+						label="Noten der Etappe {stage?.number}: {stageData.notes.length} Noten"
+					/>
+				{:else}
+					<PianoRoll
+						notes={stageData.notes}
+						duration={stageData.duration}
+						from={range.from}
+						to={range.to}
+						{position}
+						hand={settings.hand}
+						label="Piano-Roll der Etappe {stage?.number}: {stageData.notes.length} Noten"
+					/>
+				{/if}
 				{#if settings.showKeyboard}
 					<Keyboard from={range.from} to={range.to} {active} />
 				{/if}
@@ -346,6 +370,12 @@
 				<span class="swatch right" aria-hidden="true"></span> Rechte Hand
 				<span class="swatch left" aria-hidden="true"></span> Linke Hand
 			</p>
+			{#if settings.view === 'sheet'}
+				<p class="hint">
+					Vereinfachte Ansicht: ohne Notenwerte, Balken und Pausen. Der Abstand zeigt, wann ein Ton
+					kommt.
+				</p>
+			{/if}
 			{#if hands.estimated}
 				<p class="hint">
 					Die Aufteilung auf die Hände ist geschätzt: Töne ab C4 gelten als rechte Hand, tiefere als
