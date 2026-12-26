@@ -35,7 +35,7 @@ export const actions = {
 			error(404, 'Song nicht gefunden');
 		}
 
-		return { saved: true };
+		redirect(303, `/katalog?gespeichert=${params.id}`);
 	},
 
 	delete: async ({ params }) => {

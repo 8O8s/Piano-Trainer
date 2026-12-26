@@ -1,11 +1,41 @@
 <script>
+	import { tick } from 'svelte';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ProgressBar from '#lib/components/ProgressBar.svelte';
 
 	/** @type {import('./$types').PageProps} */
 	let { data } = $props();
 
-	const deleted = $derived(page.url.searchParams.has('geloescht'));
+	// Kept in state, because the parameters are removed from the address right after showing the message
+	let deleted = $state(page.url.searchParams.has('geloescht'));
+	let savedId = $state(page.url.searchParams.get('gespeichert'));
+
+	/** @type {HTMLUListElement | undefined} */
+	let list = $state();
+
+	afterNavigate(async (navigation) => {
+		if (navigation.type === 'popstate') {
+			// Going back restores the original address, but the message was already shown
+			deleted = false;
+			savedId = null;
+			return;
+		}
+		if (navigation.shallow) return; // our own address clean-up below
+
+		const url = new URL(page.url);
+		deleted = url.searchParams.has('geloescht');
+		savedId = url.searchParams.get('gespeichert');
+		if (!deleted && !savedId) return;
+
+		await tick();
+		list?.querySelector('.saved')?.scrollIntoView({ block: 'center' });
+
+		// Without the parameters a reload does not show the message again
+		url.searchParams.delete('geloescht');
+		url.searchParams.delete('gespeichert');
+		await goto(url, { shallow: true, replace: true });
+	});
 </script>
 
 <svelte:head>
@@ -16,6 +46,8 @@
 
 {#if deleted}
 	<p class="notice" role="status">Song gelöscht</p>
+{:else if savedId}
+	<p class="notice" role="status">Änderungen gespeichert</p>
 {/if}
 
 <section class="panel">
@@ -28,10 +60,13 @@
 			Noch keine Songs – <a href="/import">importiere deine erste MIDI-Datei</a>
 		</p>
 	{:else}
-		<ul class="song-list">
+		<ul class="song-list" bind:this={list}>
 			{#each data.songs as song (song.id)}
-				<li>
+				<li class:saved={song.id === savedId}>
 					<div class="song-info">
+						{#if song.id === savedId}
+							<span class="saved-label">Gerade gespeichert</span>
+						{/if}
 						<span class="song-name">
 							{song.title}{#if song.composer}&nbsp;– {song.composer}{/if}
 						</span>
@@ -75,6 +110,16 @@
 		background: #d9d9d9;
 	}
 
+	.song-list li.saved {
+		background: #e3f4ea;
+		outline: 3px solid var(--color-accent);
+	}
+
+	.saved-label {
+		color: #0a5732;
+		font-weight: bold;
+	}
+
 	.song-info {
 		display: flex;
 		flex-direction: column;
@@ -88,6 +133,10 @@
 	}
 
 	.notice {
+		/* Stays visible below the sticky navbar (68px) when the page scrolls to the saved song */
+		position: sticky;
+		top: calc(68px + env(safe-area-inset-top));
+		z-index: 1;
 		padding: 0.75rem 1rem;
 		background: #e3f4ea;
 		border-left: 4px solid var(--color-accent);
