@@ -1,5 +1,5 @@
 <script>
-	import { HAND_OPTIONS, TEMPO_OPTIONS } from '#lib/music.js';
+	import { HAND_OPTIONS, TEMPO_OPTIONS, VIEW_OPTIONS } from '#lib/music.js';
 
 	/**
 	 * @typedef {Object} Settings
@@ -7,6 +7,7 @@
 	 * @property {'both' | 'right' | 'left'} hand Hand to practise
 	 * @property {boolean} quietOther Play the other hand quietly instead of muting it
 	 * @property {boolean} loop
+	 * @property {'roll' | 'sheet'} view
 	 * @property {boolean} showKeyboard
 	 * @property {boolean} soundOn
 	 * @property {number} volume 0..1
@@ -97,6 +98,19 @@
 	</div>
 
 	<div class="row">
+		<div class="choice" role="group" aria-labelledby="view-label">
+			<span id="view-label">Ansicht:</span>
+			{#each VIEW_OPTIONS as option (option.value)}
+				<button
+					type="button"
+					class="option"
+					aria-pressed={settings.view === option.value}
+					onclick={() => onchange({ view: option.value })}
+				>
+					{option.label}
+				</button>
+			{/each}
+		</div>
 		{@render toggle('Klaviatur anzeigen', 'showKeyboard')}
 		{@render toggle('Ton', 'soundOn')}
 		<label class="volume">

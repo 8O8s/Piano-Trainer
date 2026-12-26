@@ -71,6 +71,12 @@ export function keyLayout(from, to) {
  * @typedef {{ number: number, startBar: number, endBar: number, status: string }} Stage
  */
 
+/** Ways to display the notes of a stage. */
+export const VIEW_OPTIONS = /** @type {const} */ ([
+	{ value: 'roll', label: 'Piano-Roll' },
+	{ value: 'sheet', label: 'Noten' }
+]);
+
 /** Playback speeds offered on the practice page. */
 export const TEMPO_OPTIONS = [0.5, 0.75, 1];
 
@@ -125,16 +131,97 @@ export function assignHands(notes) {
  * @template {Note} T
  * @param {T[]} notes
  * @param {Stage} stage
- * @returns {{ notes: T[], duration: number }}
+ * @returns {{ notes: T[], duration: number, start: number }} `start` is the song time of the first note
  */
 export function notesForStage(notes, stage) {
 	const inStage = notes.filter((n) => n.bar >= stage.startBar && n.bar <= stage.endBar);
-	if (inStage.length === 0) return { notes: [], duration: 0 };
+	if (inStage.length === 0) return { notes: [], duration: 0, start: 0 };
 
 	const start = Math.min(...inStage.map((n) => n.time));
 	const shifted = inStage.map((n) => ({ ...n, time: n.time - start }));
 	const duration = Math.max(...shifted.map((n) => n.time + n.duration));
-	return { notes: shifted, duration };
+	return { notes: shifted, duration, start };
+}
+
+/** White key (0 = C .. 6 = H) of each pitch class; black keys are written as sharps. */
+const STEP_IN_OCTAVE = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+
+/**
+ * Vertical position in sheet music, counted in white keys from C0 (C4 = 28).
+ * @param {number} midi
+ * @returns {{ step: number, sharp: boolean }}
+ */
+export function staffPosition(midi) {
+	const octave = Math.floor(midi / 12) - 1;
+	return { step: octave * 7 + STEP_IN_OCTAVE[midi % 12], sharp: isBlackKey(midi) };
+}
+
+/**
+ * Steps of the ledger lines a note needs above or below its staff.
+ * @param {number} step
+ * @param {number} bottom Step of the lowest staff line
+ * @param {number} top Step of the highest staff line
+ */
+export function ledgerSteps(step, bottom, top) {
+	const steps = [];
+	for (let s = bottom - 2; s >= step; s -= 2) steps.push(s);
+	for (let s = top + 2; s <= step; s += 2) steps.push(s);
+	return steps;
+}
+
+/**
+ * Start time of every bar in seconds, derived from the notes (only their bar numbers are stored).
+ * With a constant bar length this is exact as long as some bars start with a note. Otherwise
+ * (tempo or metre changes) a bar starts at its first note; empty bars are interpolated.
+ * @param {Note[]} notes All notes of the song
+ * @returns {{ bar: number, time: number }[]}
+ */
+export function barStarts(notes) {
+	/** @type {Map<number, { first: number, last: number }>} */
+	const bars = new Map();
+	for (const { bar, time } of notes) {
+		const entry = bars.get(bar);
+		if (entry) {
+			entry.first = Math.min(entry.first, time);
+			entry.last = Math.max(entry.last, time);
+		} else {
+			bars.set(bar, { first: time, last: time });
+		}
+	}
+	const ordered = [...bars].sort(([a], [b]) => a - b);
+	if (ordered.length === 0) return [];
+	const lastBar = ordered[ordered.length - 1][0];
+
+	// Bar 1 starts at 0, so no bar may start after its first note
+	let length = Infinity;
+	for (const [bar, { first }] of ordered) {
+		if (bar > 1) length = Math.min(length, first / (bar - 1));
+	}
+	// Stored times are rounded to milliseconds; later bars give a more precise length
+	for (const [bar, { first }] of ordered) {
+		if (bar > 1 && Math.abs(first - (bar - 1) * length) < 0.005) length = first / (bar - 1);
+	}
+	const constant =
+		Number.isFinite(length) &&
+		length > 0 &&
+		ordered.every(
+			([bar, { first, last }]) =>
+				first > (bar - 1) * length - 0.005 && last < bar * length + 0.005
+		);
+	if (constant) {
+		return Array.from({ length: lastBar + 1 }, (_, i) => ({ bar: i + 1, time: i * length }));
+	}
+
+	const starts = [{ bar: 1, time: 0 }];
+	for (const [bar, { first }] of ordered) {
+		if (bar === 1) continue;
+		const previous = starts[starts.length - 1];
+		const step = (first - previous.time) / (bar - previous.bar);
+		for (let b = previous.bar + 1; b <= bar; b++) {
+			starts.push({ bar: b, time: previous.time + (b - previous.bar) * step });
+		}
+	}
+	return starts;
 }
 
 /** Labels for the stage status values stored in MongoDB. */
