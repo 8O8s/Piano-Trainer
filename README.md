@@ -169,10 +169,72 @@ Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Und
 #### 3.4.1. Entwurf (Design)
 Beschreibt die Gestaltung und Interaktion.
 > **Hinweis:** Hier wird der **Prototyp** beschrieben, nicht das **Mockup**.
-- **Informationsarchitektur:** _[Pages und Navigation der fertigen App; Abweichungen zum Mockup begründen]_
-- **User Interface Design:** _[Screenshots der wichtigsten Screens der FERTIGEN App mit kurzen Erläuterungen]_
-  <!-- TODO: Für die 15 Punkte «Nutzerzentrierung» zeigen, dass das Mockup verwendet wurde: Mockup-Screen und App-Screen nebeneinander stellen. -->
-- **Designentscheidungen:** _[zentrale Entscheidungen und Begründungen, z. B. Feedback-Meldungen beim Import, Bestätigung vor dem Löschen, Ladeanzeige]_
+- **Informationsarchitektur:** Die App hat eine flache Struktur mit der Startseite als Einstieg. Die Navbar (Logo, «Katalog», «Import») ist wie im Mockup auf jeder Seite gleich, der aktuelle Bereich ist hervorgehoben.
+
+  | Seite | Zweck | Erreichbar über |
+  |---|---|---|
+  | Startseite (`/`) | Zuletzt geübte Songs fortsetzen, neuen Song importieren | Logo |
+  | Katalog (`/katalog`) | Alle Songs mit Lernfortschritt | Navbar, nach dem Speichern oder Löschen |
+  | Import (`/import`) | MIDI-Datei auswählen oder hineinziehen | Navbar |
+  | Song bearbeiten (`/songs/[id]/bearbeiten`) | Angaben anpassen, Song löschen | Katalog, Übungsseite, automatisch nach dem Import |
+  | Übungsseite (`/songs/[id]`) | Song in Etappen üben, Status setzen | «Üben» im Katalog, Kachel auf der Startseite |
+
+  *Hauptweg:* Song importieren → Angaben prüfen und speichern → im Katalog auf «Üben» → Etappe üben → Etappe auf «kann ich» setzen → nächste Etappe.
+
+  *Abweichungen vom Mockup:*
+  - *Neue Seite «Song bearbeiten»:* Der Titel wird beim Import aus dem Dateinamen übernommen und stimmt oft nicht. Darum öffnet sich nach dem Import direkt das Formular.
+  - *Etappen und Status:* Sie waren im Mockup noch nicht enthalten. Sie zerlegen ein schweres Stück in kleine Schritte und machen den Fortschritt sichtbar (Annahmen in Kap. 2).
+  - *Kacheln ohne Bilder:* Eine MIDI-Datei enthält kein Bild. Die Kacheln zeigen dafür Komponist und Fortschritt. Deckbilder sind als Issue [#35](https://github.com/8O8s/Piano-Trainer/issues/35) vorgesehen.
+  - *Piano-Roll als Standardansicht:* siehe Designentscheidungen.
+- **User Interface Design:** Links das Mockup aus Übung 10, rechts die fertige App. Übernommen sind Navbar, Serifenschrift, Cremeton, graue Flächen und Grün für die Hauptaktion. Die Screenshots zeigen Beispieldaten.
+
+  *Startseite:*
+
+  | Mockup | Fertige App |
+  |---|---|
+  | ![Mockup der Landing Page mit drei Bild-Kacheln und Upload-Feld](docs/03-decide/mockup-landing.png) | ![Startseite mit drei zuletzt geübten Songs, Fortschritt und Upload-Feld](docs/04-prototype/screenshots/startseite.png) |
+
+  Die zuletzt geübten Songs stehen zuoberst, damit man mit einem Klick weiterüben kann. Neu zeigt jede Kachel den Fortschritt.
+
+  *Katalog:*
+
+  | Mockup | Fertige App |
+  |---|---|
+  | ![Mockup des Katalogs mit grünen Üben-Buttons](docs/03-decide/mockup-katalog.png) | ![Katalog mit Fortschrittsbalken und den Buttons Bearbeiten und Üben](docs/04-prototype/screenshots/katalog.png) |
+
+  Die Liste ist geblieben. Dazu kamen der Fortschrittsbalken und der Button «Bearbeiten». Er ist weiss, damit «Üben» die einzige grüne Aktion pro Song bleibt.
+
+  *Import:*
+
+  | Mockup | Fertige App |
+  |---|---|
+  | ![Mockup der Import-Seite mit Upload-Feld](docs/03-decide/mockup-import.png) | ![Import-Seite mit Hinweis auf erlaubte Dateien](docs/04-prototype/screenshots/import.png) |
+
+  Die Texte sind neu deutsch. Der Hinweis auf erlaubte Dateien und die Erklärung «Was ist eine MIDI-Datei?» stammen aus der Evaluation (Kap. 3.5, I1).
+
+  *Übungsseite:*
+
+  | Mockup | Fertige App |
+  |---|---|
+  | ![Mockup der Songpage mit Notenblatt und Klaviatur](docs/03-decide/mockup-songpage.png) | ![Übungsseite mit Etappen, Steuerung, Notenansicht und Klaviatur](docs/04-prototype/screenshots/uebungsseite-noten.png) |
+
+  Noten oben und Klaviatur unten entsprechen dem Mockup und der Situation am Klavier. Neu sind die Etappen und die Steuerung. Als Standard ist statt der Noten die Piano-Roll eingestellt:
+
+  ![Übungsseite mit Piano-Roll über der Klaviatur](docs/04-prototype/screenshots/uebungsseite-piano-roll.png)
+
+  *Song bearbeiten (nicht im Mockup):*
+
+  ![Formular mit der Meldung «Song importiert» und den Feldern Titel, Komponist, Quelle und Lizenz](docs/04-prototype/screenshots/bearbeiten.png)
+
+  Nach dem Import bestätigt eine Meldung den Erfolg, und die Angaben lassen sich sofort prüfen. «Song löschen» steht abgesetzt und rot umrandet am Schluss.
+- **Designentscheidungen:**
+  - **Üben in Etappen à 4 Takten:** Der Song wird beim Import automatisch aufgeteilt. Setzt man eine Etappe auf «kann ich», wählt die App die nächste offene aus. So ist ohne Lehrperson klar, wie es weitergeht.
+  - **Status nicht nur über die Farbe:** «offen», «am Üben» und «kann ich» haben je eine Farbe, ein Symbol und einen Text. Sie sind damit auch bei einer Farbsehschwäche unterscheidbar.
+  - **Rückmeldung bei jeder Aktion:** Während Import, Speichern und Löschen zeigt der Button den Vorgang an (z. B. «Wird importiert …») und ist gesperrt. Danach folgt eine Erfolgsmeldung oder eine verständliche Fehlermeldung. Eingaben im Formular bleiben bei Fehlern erhalten.
+  - **Fehler vermeiden:** Eine falsche Datei wird sofort beim Auswählen gemeldet. Vor dem Löschen fragt die App nach: «Diesen Song wirklich löschen? Der Lernfortschritt geht verloren.»
+  - **Hinweise statt leerer Seiten:** Ohne Songs zeigen Startseite und Katalog, wie man beginnt, mit einem Link zum nächsten Schritt.
+  - **Klaviatur ein- und ausblendbar:** Der Schalter geht auf das Feedback zu den Crazy 8s zurück (Kap. 3.3).
+  - **Für das Tablet am Klavier:** Buttons sind mindestens 44 px hoch. Im Querformat stehen die Etappen links, im Hochformat als scrollbare Reihe oben.
   - **Piano-Roll als Standard, Notenansicht zum Umschalten:** Die Zielgruppe sind Lernende ohne sichere Notenkenntnisse. Eine Piano-Roll zeigt direkt, welche Taste wann und wie lange gespielt wird, und liegt genau über der virtuellen Klaviatur. Ursprünglich ersetzte sie das Notenblatt aus dem Mockup ganz. In der Evaluation wünschte sich P1 aber ein Notenblatt (Kap. 3.5, I4), darum lässt sich neu auf eine mitlaufende Notenansicht umschalten. Sie ist bewusst vereinfacht (keine Notenwerte, Balken und Pausen), da MIDI keine Notation enthält.
 
 #### 3.4.2. Umsetzung (Technik)
