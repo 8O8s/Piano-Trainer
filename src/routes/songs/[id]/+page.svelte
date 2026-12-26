@@ -390,13 +390,15 @@
 		--hand-left: #e0892b;
 		--hand-left-pale: #f6dcbf;
 		display: grid;
+		/* minmax(0, …) lets the stage row scroll instead of stretching the whole page */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1.5rem;
 	}
 
 	/* Landscape tablet / desktop: stage list on the left */
 	@media (min-width: 900px) {
 		.practice {
-			grid-template-columns: 15rem 1fr;
+			grid-template-columns: 15rem minmax(0, 1fr);
 			align-items: start;
 		}
 	}
