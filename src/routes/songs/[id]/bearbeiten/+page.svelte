@@ -23,8 +23,6 @@
 
 {#if imported}
 	<p class="notice success" role="status">Song importiert</p>
-{:else if form?.saved}
-	<p class="notice success" role="status">Änderungen gespeichert</p>
 {:else if form?.message}
 	<p class="notice error" role="alert">{form.message}</p>
 {/if}
@@ -42,7 +40,7 @@
 	use:enhance={() => {
 		saving = true;
 		return async ({ update }) => {
-			// Keep the typed values after saving instead of resetting the form
+			// On success this follows the redirect to the catalogue; on errors the typed values stay
 			await update({ reset: false });
 			saving = false;
 		};
