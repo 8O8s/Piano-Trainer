@@ -42,12 +42,13 @@ function frequency(midi) {
  * @param {number} when AudioContext time in seconds
  * @param {number} duration seconds
  * @param {number} velocity 0..1
+ * @param {number} level Extra loudness factor 0..1, e.g. for a quiet accompanying hand
  */
-export function playNote(midi, when, duration, velocity = 0.8) {
+export function playNote(midi, when, duration, velocity = 0.8, level = 1) {
 	const ctx = getAudioContext();
 	if (!master) return;
 
-	const peak = 0.25 * Math.max(0.2, velocity);
+	const peak = 0.25 * Math.max(0.2, velocity) * level;
 	const end = when + Math.max(0.15, duration) + 0.3;
 
 	const gain = ctx.createGain();
@@ -57,7 +58,7 @@ export function playNote(midi, when, duration, velocity = 0.8) {
 	gain.gain.setTargetAtTime(0.0001, when + Math.max(0.15, duration), 0.08);
 	gain.connect(master);
 
-	for (const [type, multiple, level] of /** @type {const} */ ([
+	for (const [type, multiple, partLevel] of /** @type {const} */ ([
 		['triangle', 1, 1],
 		['sine', 2, 0.3]
 	])) {
@@ -65,7 +66,7 @@ export function playNote(midi, when, duration, velocity = 0.8) {
 		osc.type = type;
 		osc.frequency.value = frequency(midi) * multiple;
 		const partGain = ctx.createGain();
-		partGain.gain.value = level;
+		partGain.gain.value = partLevel;
 		osc.connect(partGain).connect(gain);
 		osc.start(when);
 		osc.stop(end);
