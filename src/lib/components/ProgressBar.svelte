@@ -48,6 +48,8 @@
 	}
 
 	.text {
+		/* Optional, set by the parent to align several bars */
+		min-width: var(--progress-text-width, auto);
 		font-size: 0.95rem;
 		white-space: nowrap;
 	}

@@ -124,7 +124,11 @@
 		display: flex;
 		flex-direction: column;
 		gap: 0.4rem;
+		/* Fill the space next to the buttons, so the bar width does not depend on the title */
+		flex: 1;
 		min-width: 0;
+		/* Fits «10 von 25 Etappen», so all bars in the list have the same width */
+		--progress-text-width: 8.5rem;
 	}
 
 	.song-name {
