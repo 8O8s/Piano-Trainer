@@ -13,7 +13,7 @@
 |---|---|
 | Projekttitel | Piano-Trainer |
 | Verfasser/in | Hou Yün Kevin Chiu, VZBISa |
-| GitHub-Repository | _[Link]_ <!-- TODO: Falls privat: mmeisterhans und bkuehnis als Collaborators hinzufügen --> |
+| GitHub-Repository | [github.com/8O8s/Piano-Trainer](https://github.com/8O8s/Piano-Trainer) (öffentlich) |
 | Aktuelle App | [kevins-piano-trainer.netlify.app](https://kevins-piano-trainer.netlify.app/) |
 | Getestete Version | [v1.0-evaluation](https://github.com/8O8s/Piano-Trainer/tree/v1.0-evaluation) (Commit `62303d3`) |
 | Testzugänge | Nicht erforderlich <!-- TODO: anpassen, falls du ein Login einbaust --> |
@@ -146,7 +146,17 @@ Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Und
   | Import | Eigene Seite mit grossem Upload-Feld |
   | Songpage | Songtitel, Notenblatt (oben) und virtuelle Klaviatur (unten) |
 
-  _[Screenshots der vier Pages mit je einer kurzen Beschreibung]_ <!-- TODO: ![Landing Page](docs/03-decide/mockup-landing.png) usw. -->
+  | Landing Page | Katalog |
+  |---|---|
+  | ![Mockup der Landing Page mit drei Song-Kacheln und Upload-Feld](docs/03-decide/mockup-landing.png) | ![Mockup des Katalogs mit drei Songs und grünen Üben-Buttons](docs/03-decide/mockup-katalog.png) |
+  | Oben die zuletzt geübten Songs mit Bild und Titel, darunter das Upload-Feld. Ein Klick auf eine Kachel öffnet den Song. | Pro Song eine Zeile mit Titel und Komponist oder Interpret. «Üben» öffnet die Songpage. |
+
+  | Import | Songpage |
+  |---|---|
+  | ![Mockup der Import-Page mit Upload-Feld](docs/03-decide/mockup-import.png) | ![Mockup der Songpage mit Notenblatt und Klaviatur](docs/03-decide/mockup-songpage.png) |
+  | Nur das Upload-Feld. Eine MIDI-Datei lässt sich auswählen oder hineinziehen. | Titel des Songs, darunter das Notenblatt und die Klaviatur. |
+
+  Wie sich die fertige App vom Mockup unterscheidet, steht in Kap. 3.4.1.
 
   **Designentscheide (Übung 10):**
   - *Desktop statt Mobile:* Die App wird am Klavier auf Laptop oder Tablet genutzt. Ein Smartphone ist zu klein, um Notenblatt und Klaviatur gleichzeitig lesbar anzuzeigen. Zudem ist der Anschluss eines Pianos per USB-MIDI geplant.
@@ -162,7 +172,24 @@ Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Und
   2. *Zuletzt geübten Song fortsetzen:* Landing Page → Kachel unter «Weiter lernen» → Songpage.
   3. *Neuen Song importieren:* MIDI-Datei auf der Landing Page oder der Import-Page hochladen → Song erscheint im Katalog → «Üben» → Songpage.
 
-  <!-- TODO: Übung 10 verlangt die Workflows «in geeigneter Form (z. B. Flowchart oder Activity-Diagramm)». Ein Flowchart (draw.io, Mermaid oder Figma) ergänzen und hier einbinden. -->
+  Alle drei Workflows beginnen auf der Landing Page und enden auf der Songpage. Die Nummern an den Pfeilen entsprechen der Liste:
+
+  ```mermaid
+  flowchart TD
+    L["Landing Page"]
+    I["Import-Page"]
+    U["MIDI-Datei hochladen"]
+    K["Katalog: Song suchen"]
+    S(["Songpage: Song üben"])
+
+    L -->|"1: «Katalog»"| K
+    L -->|"2: Kachel unter «Weiter lernen»"| S
+    L -->|"3: Upload-Feld"| U
+    L -->|"3: «Import»"| I
+    I -->|"3"| U
+    U -->|"3: Song erscheint"| K
+    K -->|"1 und 3: «Üben»"| S
+  ```
 
 ### 3.4 Prototype
 
