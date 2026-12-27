@@ -15,6 +15,7 @@
 	 * @typedef {Object} Props
 	 * @property {Settings} settings
 	 * @property {boolean} playing
+	 * @property {boolean} waiting Wait mode: tempo, loop and the other hand have no effect
 	 * @property {boolean} canPlay
 	 * @property {boolean} canStop
 	 * @property {() => void} onplay
@@ -24,7 +25,7 @@
 	 */
 
 	/** @type {Props} */
-	let { settings, playing, canPlay, canStop, onplay, onpause, onstop, onchange } = $props();
+	let { settings, playing, waiting, canPlay, canStop, onplay, onpause, onstop, onchange } = $props();
 </script>
 
 {#snippet toggle(
@@ -61,7 +62,7 @@
 			</button>
 		{/if}
 		<button type="button" onclick={onstop} disabled={!canStop}>Stopp</button>
-		{@render toggle('Schleife', 'loop')}
+		{@render toggle('Schleife', 'loop', waiting)}
 		<span class="shortcut">Leertaste: Start/Pause</span>
 	</div>
 
@@ -73,6 +74,7 @@
 					type="button"
 					class="option"
 					aria-pressed={settings.tempo === value}
+					disabled={waiting}
 					onclick={() => onchange({ tempo: value })}
 				>
 					{value * 100} %
@@ -94,7 +96,7 @@
 			{/each}
 		</div>
 
-		{@render toggle('Andere Hand leise mitspielen', 'quietOther', settings.hand === 'both')}
+		{@render toggle('Andere Hand leise mitspielen', 'quietOther', waiting || settings.hand === 'both')}
 	</div>
 
 	<div class="row">

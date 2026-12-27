@@ -1,13 +1,14 @@
 <script>
 	import ProgressBar from '#lib/components/ProgressBar.svelte';
+	import SongCover from '#lib/components/SongCover.svelte';
 
-	/** @type {{ song: { id: string, title: string, composer: string, stageCount: number, doneCount: number } }} */
+	/** @type {{ song: { id: string, title: string, composer: string, stageCount: number, doneCount: number, coverVersion: number | null } }} */
 	let { song } = $props();
 </script>
 
 <!-- Preload only on tap: loading the practice page updates lastPracticedAt -->
 <a class="card" href="/songs/{song.id}" data-sveltekit-preload-data="tap">
-	<span class="cover" aria-hidden="true">♪</span>
+	<span class="cover"><SongCover {song} /></span>
 	<span class="title">{song.title}</span>
 	{#if song.composer}
 		<span class="composer">{song.composer}</span>
@@ -51,15 +52,7 @@
 	}
 
 	.cover {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		aspect-ratio: 4 / 3;
 		margin-bottom: 0.4rem;
-		background: var(--color-cream);
-		border-radius: 8px;
-		font-size: 3rem;
-		color: #8a8a70;
 	}
 
 	.title {

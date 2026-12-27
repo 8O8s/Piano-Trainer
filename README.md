@@ -211,7 +211,7 @@ Beschreibt die Gestaltung und Interaktion.
   *Abweichungen vom Mockup:*
   - *Neue Seite «Song bearbeiten»:* Der Titel wird beim Import aus dem Dateinamen übernommen und stimmt oft nicht. Darum öffnet sich nach dem Import direkt das Formular.
   - *Etappen und Status:* Sie waren im Mockup noch nicht enthalten. Sie zerlegen ein schweres Stück in kleine Schritte und machen den Fortschritt sichtbar (Annahmen in Kap. 2).
-  - *Kacheln ohne Bilder:* Eine MIDI-Datei enthält kein Bild. Die Kacheln zeigen dafür Komponist und Fortschritt. Deckbilder sind als Issue [#35](https://github.com/8O8s/Piano-Trainer/issues/35) vorgesehen.
+  - *Gestaltete Deckbilder:* Eine MIDI-Datei enthält kein Bild. Darum gestaltet die App aus Titel und Komponist automatisch ein Deckbild, das sich durch ein eigenes ersetzen lässt ([#35](https://github.com/8O8s/Piano-Trainer/issues/35)). Die Screenshots unten zeigen den Stand vor dieser Erweiterung.
   - *Piano-Roll als Standardansicht:* siehe Designentscheidungen.
 - **User Interface Design:** Links das Mockup aus Übung 10, rechts die fertige App. Übernommen sind Navbar, Serifenschrift, Cremeton, graue Flächen und Grün für die Hauptaktion. Die Screenshots zeigen Beispieldaten.
 
@@ -266,15 +266,16 @@ Beschreibt die Gestaltung und Interaktion.
 
 #### 3.4.2. Umsetzung (Technik)
 Fasst die technische Realisierung zusammen.
-- **Technologie-Stack:** SvelteKit 3 (verbindliche Vorgabe) mit Svelte 5 (Runes) und Vite 8, MongoDB Atlas (Persistenz, offizieller `mongodb`-Treiber), Netlify (Deployment über `@sveltejs/adapter-netlify`, Node 22). Zusätzliche Bibliothek: `@tonejs/midi` (MIT) zum Einlesen der MIDI-Dateien. Piano-Roll, Notenansicht und Klaviatur sind selbst gebaut (SVG bzw. HTML/CSS), der Ton wird ohne weitere Bibliothek über die Web Audio API erzeugt.
-- **Tooling:** Visual Studio Code, Git & GitHub (Issues, Pull Requests, GitHub CLI `gh`), Figma, MongoDB Atlas, Netlify (inkl. Deploy-Vorschau pro Pull Request), Claude Code und GitHub Copilot als KI-Assistenten (siehe Kap. 6).
+- **Technologie-Stack:** SvelteKit 3 (verbindliche Vorgabe) mit Svelte 5 (Runes) und Vite 8, MongoDB Atlas (Persistenz, offizieller `mongodb`-Treiber), Netlify (Deployment über `@sveltejs/adapter-netlify`, Node 22). Zusätzliche Bibliothek: `@tonejs/midi` (MIT) zum Einlesen der MIDI-Dateien. Piano-Roll, Notenansicht und Klaviatur sind selbst gebaut (SVG bzw. HTML/CSS), der Ton läuft ohne weitere Bibliothek über die Web Audio API, mit aufgenommenen Klaviertönen (Quelle in Kap. 7). Ein echtes Klavier wird über die Web MIDI API verbunden.
+- **Tooling:** Visual Studio Code, Git & GitHub (Issues, Pull Requests, GitHub CLI `gh`), Vitest (MIT, Unit-Tests mit `npm run test`), Figma, MongoDB Atlas, Netlify (inkl. Deploy-Vorschau pro Pull Request), Claude Code und GitHub Copilot als KI-Assistenten (siehe Kap. 6).
 - **Vorgehen bei der Implementierung:** Grundgerüst mit `npx sv create`, danach `AGENTS.md` mit Projektkontext und Arbeitsregeln angelegt. Die Anforderungen wurden in 8 GitHub-Issues mit Akzeptanzkriterien aufgeteilt (Layout → Katalog → Deployment → Import → Bearbeiten/Löschen → Übungsseite → Etappen-Status → Startseite) und der Reihe nach umgesetzt. Jedes Issue: eigener Branch, Plan vorab freigeben, Umsetzung in kleinen Commits, Selbstprüfung (Build, Akzeptanzkriterien), Pull Request mit Testanleitung, Prüfung und Merge durch mich. Dieser Ablauf ist als Agent-Skill `issue-umsetzen` festgehalten (`.agents/skills/issue-umsetzen/SKILL.md`). Das Deployment wurde früh eingerichtet (Issue #3), jeder Merge auf `main` wird automatisch auf Netlify veröffentlicht. Für Details zum KI-Einsatz siehe Kap. 6.
 - **Struktur & Komponenten:**
-  - Routen: `/` (Startseite «Weiter lernen» + Import), `/katalog` (alle Songs mit Fortschritt), `/import` (MIDI-Import), `/songs/[id]` (Übungsseite), `/songs/[id]/bearbeiten` (Bearbeiten/Löschen), eigene deutsche Fehlerseite (`+error.svelte`).
-  - Komponenten (`src/lib/components/`): `Navbar`, `MidiImportForm` (Dateiauswahl und Drag & Drop, auf Startseite und Import-Seite verwendet), `SongCard`, `ProgressBar`, `StageStatus`, `PracticeControls` (Steuerung der Übungsseite), `PianoRoll`, `SheetView` (Notenansicht), `Keyboard`.
-  - Server-Code (`src/lib/server/`): `db.js` (alle Datenbankzugriffe), `midi.js` (MIDI einlesen, Etappen bilden), `validation.js` (Formularprüfung). Gemeinsame Hilfsfunktionen für Browser und Server in `src/lib/music.js`, Ton in `src/lib/audio.js`.
+  - Routen: `/` (Startseite «Weiter lernen» + Import), `/katalog` (alle Songs mit Fortschritt), `/import` (MIDI-Import), `/songs/[id]` (Übungsseite), `/songs/[id]/bearbeiten` (Bearbeiten/Löschen), `/songs/[id]/cover` (liefert das Deckbild), eigene deutsche Fehlerseite (`+error.svelte`).
+  - Komponenten (`src/lib/components/`): `Navbar`, `MidiImportForm` (Dateiauswahl und Drag & Drop, auf Startseite und Import-Seite verwendet), `SongCard`, `SongCover` (eigenes oder gestaltetes Deckbild), `CoverField` (Bild wählen), `ProgressBar`, `StageStatus`, `PracticeControls` (Steuerung der Übungsseite), `WaitPanel` (Warte-Modus und Klavier verbinden), `PianoRoll`, `SheetView` (Notenansicht), `Keyboard`.
+  - Server-Code (`src/lib/server/`): `db.js` (alle Datenbankzugriffe), `midi.js` (MIDI einlesen, Etappen bilden), `validation.js` (Formularprüfung). Gemeinsame Hilfsfunktionen für Browser und Server in `src/lib/music.js`, Ton in `src/lib/audio.js`, Laden der Klaviertöne in `src/lib/piano-samples.js`. Warte-Modus in `src/lib/wait-mode.js` (reine Vergleichslogik mit Tests) und `src/lib/midi-input.js` (Verbindung zum Klavier).
 - **Daten & Schnittstellen:**
   - Eine Collection `songs` in der Datenbank `piano-trainer`. Ein Dokument enthält Titel, Komponist/Interpret, Quelle, Lizenz, `createdAt`, `updatedAt`, `lastPracticedAt`, die Noten (`notes`: Tonhöhe, Startzeit, Dauer, Anschlagstärke, Spur, Takt) und die Etappen (`stages`: Nummer, Start- und Endtakt, Status `offen` / `am-ueben` / `kann-ich`). Fortschritt und Lernstand stehen damit direkt im Song.
+  - Deckbilder liegen in einer eigenen Collection `covers`. Der Song enthält nur `coverUpdatedAt`, damit der Katalog die Bilder nicht mit den Songdaten lädt.
   - Laden über `+page.server.js` (`load`); Erfassen und Ändern über Form Actions mit `use:enhance`: Import (`/import`), Speichern und Löschen (`?/save`, `?/delete`), Status setzen (`?/status`).
   - Der Connection-String steht nur in `.env` bzw. als Umgebungsvariable `DB_URI` auf Netlify und wird über `$app/env/private` gelesen.
 - **Deployment:** Link siehe «Aktuelle App» in der [Projektübersicht](#projektübersicht--zugänge).
@@ -282,7 +283,9 @@ Fasst die technische Realisierung zusammen.
   - MIDI-Dateien werden beim Import auf dem Server in Noten-JSON umgewandelt und nur so gespeichert, nicht als Datei. Gespeichert wird erst, wenn das Einlesen geklappt hat; beschädigte Dateien oder Dateien ohne Noten werden mit einer verständlichen Meldung abgelehnt (max. 2 MB).
   - Etappen à 4 Takte werden beim Import automatisch gebildet; den Takt jeder Note berechnet `@tonejs/midi` auch bei Taktwechseln.
   - Piano-Roll und Klaviatur verwenden dieselbe Tasten-Geometrie, damit die Balken exakt über den Tasten liegen.
+  - Nur jeder dritte Halbton ist aufgenommen, die übrigen werden umgerechnet. Geladen werden nur die Töne im Tonumfang des Songs, auf Mono gemischt und auf 10 Sekunden gekürzt, damit Ladezeit und Speicherbedarf auf dem Tablet klein bleiben. Bis sie geladen sind oder falls das scheitert, spielt ein einfacher Synthesizer.
   - Der Ton entsteht im Browser über die Web Audio API; der Audio-Kontext wird erst beim Klick auf «Abspielen» erzeugt, weil Safari auf dem iPad Ton sonst blockiert.
+  - Im Warte-Modus bilden Töne, die innerhalb von 50 ms beginnen, einen Akkord. Seine Tasten dürfen nacheinander gespielt werden, damit der Modus auch mit der Maus funktioniert. Safari und das iPad unterstützen Web MIDI nicht; dort lässt sich die Klaviatur auf dem Bildschirm antippen.
   - Links zur Übungsseite laden die Daten erst beim Antippen vor, weil das Öffnen `lastPracticedAt` setzt und sonst schon das Darüberfahren mit der Maus als «geübt» zählen würde.
   - Fehler werden abgefangen und auf Deutsch angezeigt (z. B. Datenbank nicht erreichbar, «Song nicht gefunden»), statt dass die Seite abstürzt.
 
@@ -464,7 +467,7 @@ Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im 
   - GitHub CLI (`gh`) für Issues und Pull Requests
   - Chrome ohne Fenster (headless), vom Agenten für Tests und Screenshots gesteuert
 - **Prüfung & Überarbeitung:**
-  - *Durch den Agenten:* Build und Akzeptanzkriterien bei jedem Issue, ab #28 auch automatisierte Abläufe in Chrome mit Testdaten. Eine dauerhafte Testsuite gibt es im Repository nicht. Schreibzugriffe auf die Live-Datenbank hat er nicht getestet.
+  - *Durch den Agenten:* Build und Akzeptanzkriterien bei jedem Issue, ab #28 auch automatisierte Abläufe in Chrome mit Testdaten. Dauerhafte Unit-Tests gibt es im Repository für den Warte-Modus (`npm run test`), sonst nicht. Schreibzugriffe auf die Live-Datenbank hat er nicht getestet.
   - *Durch mich:* Funktionen im Browser und ab #28 ausdrücklich auch auf dem iPad getestet. Den unsichtbaren Text der Status-Buttons auf dem iPad hatte der Agent nicht bemerkt.
   - *Lizenzen:* Die direkt eingebundenen Pakete stehen unter MIT (SvelteKit, Svelte, Vite, `@tonejs/midi` u. a.) oder Apache 2.0 (`mongodb`). Im Repository liegen keine MIDI-Dateien. Einen urheberrechtlich geschützten Song im Live-Katalog hat der Agent gemeldet, ich habe ihn entfernt.
 
@@ -480,6 +483,7 @@ _[Nutzen, Grenzen, Risiken/Qualitätssicherung; konkret statt allgemein, inkl. F
   | Inhalt | Quelle / Link | Lizenz bzw. Nutzungsbedingungen |
   |---|---|---|
   | _[MIDI-Datei, z. B. Liszt – Liebestraum Nr. 3]_ | _[Link]_ | _[z. B. Public Domain / CC BY]_ |
+  | Klaviertöne: Salamander Grand Piano (Yamaha C5) von Alexander Holm, 30 MP3-Dateien in [static/samples/piano/](static/samples/piano/) | [Original](https://archive.org/details/SalamanderGrandPianoV3), [verwendete Auswahl von Tone.js](https://github.com/Tonejs/audio/tree/master/salamander) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Dateien unverändert; die App mischt sie beim Abspielen auf Mono, kürzt sie, gleicht die Lautstärke an und rechnet sie auf Zwischentöne um. |
   | _[Bibliothek, z. B. MIDI-Parser]_ | _[npm-/GitHub-Link]_ | _[z. B. MIT]_ |
   | _[Bilder der Song-Kacheln, Icons, Schriften]_ | _[Link]_ | _[Lizenz]_ |
 

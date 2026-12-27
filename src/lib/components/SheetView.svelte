@@ -11,6 +11,7 @@
 	 * @property {{ bar: number, time: number }[]} barLines Bar starts, relative to the stage start
 	 * @property {number} lastBar Last bar of the stage; the line after it closes the stage
 	 * @property {number} [position] Playback position in seconds
+	 * @property {boolean} [waiting] Wait mode: marks the notes at the position even at the very start
 	 * @property {'both' | 'right' | 'left'} [hand] Hand being practised; the other one is shown pale
 	 * @property {string} [label] Accessible description
 	 */
@@ -22,6 +23,7 @@
 		barLines,
 		lastBar,
 		position = 0,
+		waiting = false,
 		hand = 'both',
 		label = 'Notenansicht'
 	} = $props();
@@ -151,7 +153,7 @@
 
 			{#each heads as { note, cx, cy, sharpX, ledgers }, i (i)}
 				{@const sounding =
-					position > 0 && note.time <= position && position < note.time + note.duration}
+					(position > 0 || waiting) && note.time <= position && position < note.time + note.duration}
 				<g
 					class="note {note.hand}"
 					class:pale={hand !== 'both' && note.hand !== hand}

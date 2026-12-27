@@ -1,12 +1,15 @@
 <script>
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, tick as nextUpdate } from 'svelte';
 	import { enhance } from '$app/forms';
 	import Keyboard from '#lib/components/Keyboard.svelte';
 	import PianoRoll from '#lib/components/PianoRoll.svelte';
 	import PracticeControls from '#lib/components/PracticeControls.svelte';
 	import SheetView from '#lib/components/SheetView.svelte';
 	import StageStatus from '#lib/components/StageStatus.svelte';
-	import { getAudioContext, playNote, setVolume, stopAll } from '#lib/audio.js';
+	import WaitPanel from '#lib/components/WaitPanel.svelte';
+	import { getAudioContext, loadPiano, playNote, setVolume, stopAll } from '#lib/audio.js';
+	import { MidiInputError, connectPiano } from '#lib/midi-input.js';
+	import { chordsFor, noteCount, pressKey, startState } from '#lib/wait-mode.js';
 	import {
 		STATUS_LABELS,
 		STATUS_VALUES,
@@ -14,6 +17,7 @@
 		barStarts,
 		keyRange,
 		nextStageAfter,
+		noteName,
 		notesForStage
 	} from '#lib/music.js';
 
@@ -45,9 +49,31 @@
 	});
 	let settingsLoaded = $state(false);
 	let savingStatus = $state(false);
+	/** @type {'loading' | 'ready' | 'failed'} */
+	let pianoSound = $state('loading');
+
+	/** @type {'off' | 'on' | 'done'} */
+	let waitPhase = $state('off');
+	let waitState = $state.raw(startState());
+	let feedback = $state('');
+	let feedbackWrong = $state(false);
+	/** Keys currently held down (or just released) by the user
+	 * @type {Map<number, 'right' | 'wrong' | 'free'>} */
+	let pressed = $state.raw(new Map());
+
+	/** @type {string[] | null} */
+	let devices = $state(null);
+	let connecting = $state(false);
+	let midiNotice = $state('');
+	/** @type {(() => void) | undefined} */
+	let closePiano;
+	let destroyed = false;
 
 	const song = $derived(data.song);
 	const range = $derived(keyRange(song.notes));
+	// Plain numbers, so saving a status does not load the sound again
+	const lowestKey = $derived(range.from);
+	const highestKey = $derived(range.to);
 	const hands = $derived(assignHands(song.notes));
 	const stage = $derived(song.stages.find((s) => s.number === selectedNumber) ?? song.stages[0]);
 	const stageData = $derived(
@@ -68,10 +94,37 @@
 	/** @param {import('#lib/music.js').HandNote} note */
 	const isOtherHand = (note) => settings.hand !== 'both' && note.hand !== settings.hand;
 
-	/** Notes sounding at the current position, by MIDI number */
+	const chords = $derived(chordsFor(stageData.notes, settings.hand));
+	const waiting = $derived(waitPhase === 'on');
+	/** Keys of the current chord that are still missing */
+	const wantedKeys = $derived(
+		waiting ? (chords[waitState.index]?.keys ?? []).filter((k) => !waitState.hits.includes(k)) : []
+	);
+	const notesDone = $derived(
+		noteCount(chords.slice(0, waitState.index)) + waitState.hits.length
+	);
+	/** Correct keys of an unfinished chord stay green until it is complete */
+	const shownPressed = $derived(
+		new Map([
+			...(waiting ? waitState.hits : []).map((k) => /** @type {const} */ ([k, 'right'])),
+			...pressed
+		])
+	);
+
+	/** Highlighted keys by MIDI number: sounding notes, or the wanted ones in wait mode */
 	const active = $derived.by(() => {
 		/** @type {Map<number, { hand: 'right' | 'left', pale: boolean }>} */
 		const map = new Map();
+		if (waiting) {
+			const { time } = chords[waitState.index] ?? { time: 0 };
+			for (const key of wantedKeys) {
+				const note = stageData.notes.find(
+					(n) => n.midi === key && n.time >= time && !isOtherHand(n)
+				);
+				map.set(key, { hand: note?.hand ?? 'right', pale: false });
+			}
+			return map;
+		}
 		if (!playing && position === 0) return map;
 		for (const note of stageData.notes) {
 			if (note.time <= position && position < note.time + note.duration) {
@@ -137,7 +190,8 @@
 
 	// Called directly from click and key handlers, so Safari/iPad allows audio
 	function play() {
-		if (playing || stageData.notes.length === 0) return;
+		if (playing || waiting || stageData.notes.length === 0) return;
+		waitPhase = 'off';
 		if (position >= stageData.duration) position = 0;
 		syncClock();
 		scheduleNotes();
@@ -154,12 +208,112 @@
 	function stop() {
 		pause();
 		position = 0;
+		waitPhase = 'off';
+	}
+
+	/** @type {HTMLDivElement | undefined} */
+	let keyboardArea = $state();
+
+	async function startWaiting() {
+		stop();
+		if (chords.length === 0) return;
+		waitState = startState();
+		feedback = '';
+		feedbackWrong = false;
+		waitPhase = 'on';
+		position = chords[0].time;
+		// The keys to play must be visible
+		await nextUpdate();
+		keyboardArea?.scrollIntoView({ block: 'nearest' });
+	}
+
+	/** @param {number} midi */
+	function evaluateKey(midi) {
+		const result = pressKey(chords, waitState, midi);
+		const advanced = result.state.index > waitState.index;
+		waitState = result.state;
+		feedbackWrong = !result.correct;
+		feedback = result.correct ? `✓ ${noteName(midi)} ist richtig` : `✗ ${noteName(midi)} ist falsch`;
+		if (advanced && waitState.index === chords.length) {
+			waitPhase = 'done';
+			position = 0;
+		} else if (advanced) {
+			position = chords[waitState.index].time;
+		}
+		return result.correct ? 'right' : 'wrong';
+	}
+
+	const MIN_SHOWN_MS = 350; // short taps stay visible for a moment
+	/** @type {Map<number, number>} */
+	const pressedAt = new Map();
+
+	/** @param {number} midi */
+	function keyDown(midi) {
+		pressedAt.set(midi, performance.now());
+		pressed = new Map(pressed).set(midi, waiting ? evaluateKey(midi) : 'free');
+	}
+
+	/** @param {number} midi */
+	function keyUp(midi) {
+		const since = pressedAt.get(midi);
+		if (since === undefined) return;
+		const remaining = MIN_SHOWN_MS - (performance.now() - since);
+		setTimeout(() => {
+			if (pressedAt.get(midi) !== since) return; // pressed again meanwhile
+			pressedAt.delete(midi);
+			const rest = new Map(pressed);
+			rest.delete(midi);
+			pressed = rest;
+		}, Math.max(0, remaining));
+	}
+
+	/** Key of the on-screen keyboard; a real piano makes its own sound.
+	 * @param {number} midi */
+	function screenKeyDown(midi) {
+		if (settings.soundOn) {
+			const ctx = getAudioContext();
+			setVolume(settings.volume);
+			playNote(midi, ctx.currentTime, 0.6);
+		}
+		keyDown(midi);
+	}
+
+	async function connect() {
+		connecting = true;
+		midiNotice = '';
+		try {
+			const piano = await connectPiano({
+				onkey: (midi, down) => (down ? keyDown(midi) : keyUp(midi)),
+				ondevices: (names) => {
+					if (names.length < (devices?.length ?? 0)) {
+						midiNotice =
+							'Das Klavier wurde getrennt. Schliesse es wieder an oder spiele auf der Klaviatur unten.';
+						// Its keys can no longer be released
+						pressedAt.clear();
+						pressed = new Map();
+					} else {
+						midiNotice = '';
+					}
+					devices = names;
+				}
+			});
+			if (destroyed) piano.close();
+			closePiano = piano.close;
+			devices = piano.names;
+		} catch (err) {
+			midiNotice =
+				err instanceof MidiInputError ? err.message : 'Das Klavier konnte nicht verbunden werden.';
+		} finally {
+			connecting = false;
+		}
 	}
 
 	/** @param {number} number */
 	function selectStage(number) {
+		const wasWaiting = waiting;
 		stop();
 		selectedNumber = number;
+		if (wasWaiting) startWaiting();
 	}
 
 	/**
@@ -170,6 +324,11 @@
 		if (playing) position = currentPosition();
 		Object.assign(settings, patch);
 
+		// The other hand has other notes, so the exercise starts again
+		if ('hand' in patch && waitPhase !== 'off') {
+			if (waiting) startWaiting();
+			else stop();
+		}
 		if ('volume' in patch) setVolume(settings.volume);
 		if (playing && ['tempo', 'hand', 'quietOther', 'soundOn'].some((key) => key in patch)) {
 			syncClock();
@@ -186,7 +345,7 @@
 		if (event.key !== ' ' || event.ctrlKey || event.metaKey || event.altKey) return;
 		const target = event.target instanceof Element ? event.target : null;
 		if (target?.closest('input, textarea, select, button, [contenteditable]')) return;
-		if (stageData.notes.length === 0) return;
+		if (stageData.notes.length === 0 || waiting) return;
 
 		event.preventDefault(); // no scrolling
 		if (event.repeat) return;
@@ -230,7 +389,22 @@
 		}
 	});
 
+	// Loads the recordings this song needs; until then the synth plays
+	$effect(() => {
+		let current = true;
+		pianoSound = 'loading';
+		loadPiano(lowestKey, highestKey)
+			.then(() => current && (pianoSound = 'ready'))
+			.catch((err) => {
+				console.warn('Piano samples not available:', err);
+				if (current) pianoSound = 'failed';
+			});
+		return () => (current = false);
+	});
+
 	onDestroy(() => {
+		destroyed = true;
+		closePiano?.();
 		if (frame) cancelAnimationFrame(frame);
 		stopAll();
 	});
@@ -329,13 +503,39 @@
 			<PracticeControls
 				{settings}
 				{playing}
-				canPlay={stageData.notes.length > 0}
-				canStop={playing || position > 0}
+				{waiting}
+				canPlay={stageData.notes.length > 0 && !waiting}
+				canStop={playing || waiting || position > 0}
 				onplay={play}
 				onpause={pause}
 				onstop={stop}
 				onchange={changeSettings}
 			/>
+			{#if stageData.notes.length > 0}
+				<WaitPanel
+					phase={waitPhase}
+					canStart={chords.length > 0}
+					wanted={wantedKeys.map(noteName).join(' + ')}
+					{feedback}
+					{feedbackWrong}
+					done={notesDone}
+					total={noteCount(chords)}
+					firstTry={waitState.firstTry}
+					{devices}
+					{connecting}
+					notice={midiNotice}
+					onconnect={connect}
+					onstart={startWaiting}
+					onend={stop}
+				/>
+			{/if}
+			<p class="sound-status" role="status">
+				{#if pianoSound === 'loading'}
+					<span class="spinner" aria-hidden="true"></span> Klavierklang wird geladen …
+				{:else if pianoSound === 'failed'}
+					Der Klavierklang konnte nicht geladen werden. Du hörst einen einfacheren Klang.
+				{/if}
+			</p>
 
 			{#if stageData.notes.length === 0}
 				<p class="empty">In dieser Etappe gibt es keine Noten (Pause).</p>
@@ -347,6 +547,7 @@
 						{barLines}
 						lastBar={stage?.endBar ?? 0}
 						{position}
+						{waiting}
 						hand={settings.hand}
 						label="Noten der Etappe {stage?.number}: {stageData.notes.length} Noten"
 					/>
@@ -361,8 +562,17 @@
 						label="Piano-Roll der Etappe {stage?.number}: {stageData.notes.length} Noten"
 					/>
 				{/if}
-				{#if settings.showKeyboard}
-					<Keyboard from={range.from} to={range.to} {active} />
+				{#if settings.showKeyboard || waitPhase !== 'off'}
+					<div class="keyboard-area" bind:this={keyboardArea}>
+						<Keyboard
+							from={range.from}
+							to={range.to}
+							{active}
+							pressed={shownPressed}
+							onpress={waitPhase !== 'off' ? screenKeyDown : undefined}
+							onrelease={keyUp}
+						/>
+					</div>
 				{/if}
 			{/if}
 
@@ -573,6 +783,41 @@
 	.edit-link:focus-visible {
 		outline: 3px solid var(--color-text);
 		outline-offset: 3px;
+	}
+
+	.sound-status {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		/* Always takes up one line, so nothing moves when the message disappears */
+		min-height: 1.5rem;
+		margin: 0 0 0.5rem;
+		color: #555;
+	}
+
+	.spinner {
+		width: 1rem;
+		height: 1rem;
+		border: 2px solid #bbb;
+		border-top-color: var(--color-accent);
+		border-radius: 50%;
+		animation: spin 0.9s linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.spinner {
+			animation: none;
+		}
+	}
+
+	.keyboard-area {
+		scroll-margin-bottom: 1rem;
 	}
 
 	.legend {

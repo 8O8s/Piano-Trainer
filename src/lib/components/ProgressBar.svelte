@@ -25,11 +25,13 @@
 	.progress {
 		display: flex;
 		align-items: center;
-		gap: 0.6rem;
+		/* Narrow lists put the text below the bar, so the bar keeps a useful width */
+		flex-wrap: var(--progress-wrap, nowrap);
+		gap: 0.2rem 0.6rem;
 	}
 
 	.bar {
-		flex: 1;
+		flex: 1 1 var(--progress-bar-width, 0);
 		max-width: 12rem;
 		height: 0.6rem;
 		background: #fff;

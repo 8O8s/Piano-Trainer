@@ -1,7 +1,10 @@
-import { MongoClient, ObjectId } from 'mongodb';
+import { Binary, MongoClient, ObjectId } from 'mongodb';
 import { DB_URI } from '$app/env/private';
 
 const DB_NAME = 'piano-trainer';
+
+/** Cover images are in their own collection; lists only learn whether there is one. */
+const SUMMARY_PROJECTION = { title: 1, composer: 1, 'stages.status': 1, coverUpdatedAt: 1 };
 
 /** @type {Promise<MongoClient> | undefined} */
 let clientPromise;
@@ -30,7 +33,8 @@ async function getDb() {
 }
 
 /**
- * @typedef {{ id: string, title: string, composer: string, stageCount: number, doneCount: number }} SongSummary
+ * @typedef {{ id: string, title: string, composer: string, stageCount: number, doneCount: number, coverVersion: number | null }} SongSummary
+ *   `coverVersion` changes with every new image; null means the song has no image of its own
  */
 
 /**
@@ -41,7 +45,7 @@ export async function getSongs() {
 	const db = await getDb();
 	const songs = await db
 		.collection('songs')
-		.find({}, { projection: { title: 1, composer: 1, 'stages.status': 1 } })
+		.find({}, { projection: SUMMARY_PROJECTION })
 		.collation({ locale: 'de' })
 		.sort({ title: 1 })
 		.toArray();
@@ -60,7 +64,7 @@ export async function getRecentSongs(limit = 3) {
 		.collection('songs')
 		.find(
 			{ lastPracticedAt: { $exists: true } },
-			{ projection: { title: 1, composer: 1, 'stages.status': 1 } }
+			{ projection: SUMMARY_PROJECTION }
 		)
 		.sort({ lastPracticedAt: -1 })
 		.limit(limit)
@@ -80,7 +84,8 @@ function toSummary(song) {
 		title: song.title ?? 'Ohne Titel',
 		composer: song.composer ?? '',
 		stageCount: stages.length,
-		doneCount: stages.filter((/** @type {{ status?: string }} */ s) => s.status === 'kann-ich').length
+		doneCount: stages.filter((/** @type {{ status?: string }} */ s) => s.status === 'kann-ich').length,
+		coverVersion: song.coverUpdatedAt?.getTime() ?? null
 	};
 }
 
@@ -110,7 +115,7 @@ function toObjectId(id) {
 /**
  * Returns a song summary by id, or null if the id is invalid or unknown.
  * @param {string} id
- * @returns {Promise<(SongFields & { id: string, stageCount: number }) | null>}
+ * @returns {Promise<(SongFields & { id: string, stageCount: number, coverVersion: number | null }) | null>}
  */
 export async function getSongById(id) {
 	const _id = toObjectId(id);
@@ -119,7 +124,7 @@ export async function getSongById(id) {
 	const db = await getDb();
 	const song = await db.collection('songs').findOne(
 		{ _id },
-		{ projection: { title: 1, composer: 1, source: 1, license: 1, stages: 1 } }
+		{ projection: { title: 1, composer: 1, source: 1, license: 1, stages: 1, coverUpdatedAt: 1 } }
 	);
 	if (!song) return null;
 
@@ -129,7 +134,8 @@ export async function getSongById(id) {
 		composer: song.composer ?? '',
 		source: song.source ?? '',
 		license: song.license ?? '',
-		stageCount: Array.isArray(song.stages) ? song.stages.length : 0
+		stageCount: Array.isArray(song.stages) ? song.stages.length : 0,
+		coverVersion: song.coverUpdatedAt?.getTime() ?? null
 	};
 }
 
@@ -137,20 +143,54 @@ export async function getSongById(id) {
  * Updates the editable fields of a song. Returns false if the song does not exist.
  * @param {string} id
  * @param {SongFields} fields
+ * @param {{ type: string, data: Uint8Array } | null} [cover] New image, null to remove it, undefined to keep it
  */
-export async function updateSong(id, fields) {
+export async function updateSong(id, fields, cover) {
 	const _id = toObjectId(id);
 	if (!_id) return false;
 
 	const db = await getDb();
-	const result = await db
-		.collection('songs')
-		.updateOne({ _id }, { $set: { ...fields, updatedAt: new Date() } });
+	const songs = db.collection('songs');
+	const covers = db.collection('covers');
+	const now = new Date();
+
+	if (cover) {
+		// Image first: the song never points to an image that was not saved
+		if (!(await songs.findOne({ _id }, { projection: { _id: 1 } }))) return false;
+		await covers.replaceOne(
+			{ _id },
+			{ type: cover.type, data: new Binary(cover.data), updatedAt: now },
+			{ upsert: true }
+		);
+	}
+
+	const result = await songs.updateOne(
+		{ _id },
+		{
+			$set: { ...fields, updatedAt: now, ...(cover && { coverUpdatedAt: now }) },
+			...(cover === null && { $unset: { coverUpdatedAt: '' } })
+		}
+	);
+	if (cover === null) await covers.deleteOne({ _id });
 	return result.matchedCount === 1;
 }
 
 /**
- * Deletes a song including its notes and stages. Returns false if the song does not exist.
+ * Returns a song's own cover image, or null if there is none.
+ * @param {string} id
+ * @returns {Promise<{ type: string, data: Uint8Array } | null>}
+ */
+export async function getCover(id) {
+	const _id = toObjectId(id);
+	if (!_id) return null;
+
+	const db = await getDb();
+	const cover = await db.collection('covers').findOne({ _id });
+	return cover ? { type: cover.type, data: cover.data.value() } : null;
+}
+
+/**
+ * Deletes a song including its notes, stages and cover. Returns false if the song does not exist.
  * @param {string} id
  */
 export async function deleteSong(id) {
@@ -159,6 +199,7 @@ export async function deleteSong(id) {
 
 	const db = await getDb();
 	const result = await db.collection('songs').deleteOne({ _id });
+	await db.collection('covers').deleteOne({ _id });
 	return result.deletedCount === 1;
 }
 
