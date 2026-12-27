@@ -64,19 +64,23 @@ Viele Menschen möchten Klavier spielen lernen, um ihre eigenen Lieblingsstücke
 ## 2. Lösungsidee
 Der Piano-Trainer ist eine Web-App, mit der man Klavier mit den eigenen Lieblingsstücken lernt. Statt auf einen fixen, oft kostenpflichtigen Song-Katalog angewiesen zu sein, importiert man MIDI-Dateien der Stücke, die man spielen möchte. Die App zeigt dazu die Noten und eine virtuelle Klaviatur an, die die zu spielenden Tasten hervorhebt.
 
+- **Hauptworkflow:** Song importieren → Angaben prüfen und speichern → im Katalog auf «Üben» klicken → in Etappen üben → Etappe auf «kann ich» setzen. Sind alle Etappen gelernt, ist der Song geschafft.
 - **Kernfunktionalität:**
   - **Song importieren:** MIDI-Datei per Drag & Drop oder Dateiauswahl hochladen; der Song wird gespeichert und erscheint im Katalog.
   - **Katalog verwalten:** Alle importierten Songs anzeigen, Angaben (Titel, Komponist/Interpret, …) bearbeiten und Songs löschen.
-  - **Song üben:** Songpage mit Notenblatt oben und Klaviatur unten.
+  - **Song üben:** Übungsseite mit Piano-Roll oder Noten oben und Klaviatur unten. Das Stück ist in Etappen à 4 Takte aufgeteilt.
+  - **Fortschritt festhalten:** Jede Etappe hat einen Status (offen, am Üben, kann ich). Katalog und Startseite zeigen, wie viele Etappen gelernt sind.
   - **Weiter lernen:** Zuletzt geübte Songs auf der Startseite, Wiedereinstieg mit einem Klick.
-  <!-- TODO: Hauptworkflow festlegen und hier klar benennen (Übung 11 verlangt EINEN klar definierten Hauptworkflow von «Start» bis «erledigt»).
-       Vorschlag: «Song importieren → im Katalog öffnen → in Etappen üben → Etappe als gelernt markieren».
-       Damit wäre auch dein Alleinstellungsmerkmal aus der Recherche (geführter Lernweg mit sichtbarem Fortschritt) im Prototyp enthalten. -->
 - **Annahmen [Optional]:**
   - Selbstlernende bleiben motivierter, wenn sie mit ihrem Wunschstück üben statt mit vorgegebenen Übungsstücken.
   - Ein schweres Stück wird machbarer, wenn es in kleine Lernetappen zerlegt wird.
   - Sichtbarer Fortschritt ersetzt teilweise das fehlende Feedback einer Lehrperson.
-- **Abgrenzung [Optional]:** _[z. B. keine Bewertung der Spieltechnik, keine Audio-Erkennung über Mikrofon, kein Benutzerkonto]_ <!-- TODO: an deinen tatsächlichen Umfang anpassen -->
+- **Abgrenzung [Optional]:** Bewusst nicht enthalten sind:
+  - Benutzerkonten: Alle Besucher:innen sehen und bearbeiten denselben Katalog.
+  - Bewertung von Spieltechnik und Rhythmus: Der Warte-Modus (Kap. 4.1.1) prüft nur, ob die richtigen Tasten gespielt werden.
+  - Erkennung über das Mikrofon
+  - Suche oder Download von MIDI-Dateien in der App: Die Dateien bringt man selbst mit.
+  - Optimierung für Smartphones: Die App ist für Laptop und Tablet am Klavier gestaltet.
 
 ## 3. Vorgehen & Artefakte
 Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Understand & Define, Sketch, Decide, Prototype, Validate).
@@ -385,6 +389,8 @@ Fasst die technische Realisierung zusammen.
   |---|---|
   | ![Übungsseite vorher: nur Piano-Roll, kein Tempo](docs/05-validate/vorher-nachher/ueben-vorher.png) | ![Übungsseite nachher: Tempo, Hand, Schleife und Notenansicht](docs/05-validate/vorher-nachher/ueben-nachher.png) |
 
+  Die «Nachher»-Bilder zeigen die aktuelle App. Das neue Aussehen stammt aus der späteren visuellen Überarbeitung (Issue [#34](https://github.com/8O8s/Piano-Trainer/issues/34)) und nicht aus den Tests.
+
   Die Verbesserungen habe ich selbst auf dem iPad geprüft. Ein zweiter Test mit P1 und P2 hat nicht stattgefunden. Ob sie die gefundenen Probleme für die Testpersonen lösen, ist darum noch offen.
 
 
@@ -509,8 +515,23 @@ Hierzu gehören beispielsweise zusätzliche Methoden, Planungs- und Analyseartef
   docs/         Artefakte je Phase (01-understand … 05-validate), KI-Log
   AGENTS.md     Anweisungen für den Coding-Agent
   ```
-- **Issue-Management:** _[z. B. jede Funktion als Issue mit User Story und Akzeptanzkriterien, GitHub-Projektboard Backlog → In Arbeit → Erledigt]_
-- **Commit-Praxis:** _[z. B. Conventional Commits mit Issue-Referenz: `feat: MIDI-Import auf Startseite (closes #4)`]_
+- **Issue-Management:** Jede Funktion und jede Verbesserung ist ein [GitHub-Issue](https://github.com/8O8s/Piano-Trainer/issues?q=is%3Aissue) mit User Story und Akzeptanzkriterien, insgesamt 17. Labels ordnen sie ein:
+
+  | Label | Issues | Inhalt |
+  |---|---|---|
+  | `feature` | #1, #2, #4 bis #8, #32, #33, #35 | Funktionen |
+  | `setup` | #3 | Deployment |
+  | `evaluation` | #28 bis #31 | Verbesserungen aus den Tests (Kap. 3.5) |
+  | `design` | #34 | Visuelle Überarbeitung |
+  | `bug` | #40 | Fehler, beim Testen von #29 aufgefallen |
+
+  Ab Issue #2 wurde jedes Issue auf einem eigenen Branch umgesetzt und über einen Pull Request gemergt, nachdem ich es geprüft hatte. Der Pull Request schliesst das Issue automatisch. Der ganze Ablauf steht in Kap. 6.2, der dafür verwendete Skill in Kap. 4.2.1.
+- **Commit-Praxis:** Kleine Commits nach Conventional Commits, in der Regel mit Nummer des Issues:
+  - `feat` für Funktionen: `feat: Tempo, Hände und Schleife auf der Übungsseite (#30)`
+  - `fix` für Fehler: `fix: Übungsseite im Hochformat nicht mehr breiter als der Bildschirm (#30)`
+  - `docs` für Dokumentation und `chore` für Einrichtung
+
+  Commits mit KI-Unterstützung sind mit `Co-Authored-By` gekennzeichnet. Jeder Merge auf `main` wird automatisch auf Netlify veröffentlicht.
 
 ## 6. KI-Deklaration
 Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im Projekt.
@@ -578,14 +599,18 @@ _[Nutzen, Grenzen, Risiken/Qualitätssicherung; konkret statt allgemein, inkl. F
 
   | Inhalt | Quelle / Link | Lizenz bzw. Nutzungsbedingungen |
   |---|---|---|
-  | _[MIDI-Datei, z. B. Liszt – Liebestraum Nr. 3]_ | _[Link]_ | _[z. B. Public Domain / CC BY]_ |
+  | MIDI-Dateien | Im Repository liegen keine. In der App lassen sich Quelle und Lizenz pro Song erfassen. | Siehe Angaben beim jeweiligen Song |
   | Klaviertöne: Salamander Grand Piano (Yamaha C5) von Alexander Holm, 30 MP3-Dateien in [static/samples/piano/](static/samples/piano/) | [Original](https://archive.org/details/SalamanderGrandPianoV3), [verwendete Auswahl von Tone.js](https://github.com/Tonejs/audio/tree/master/salamander) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Dateien unverändert; die App mischt sie beim Abspielen auf Mono, kürzt sie, gleicht die Lautstärke an und rechnet sie auf Zwischentöne um. |
   | Gestaltung: vier Beispiele auf Inspora ([QED landing page](https://www.inspora.design/posts/qed-landing-page), [Dense AI agent dashboard](https://www.inspora.design/posts/dense-ai-agent-dashboard), [Artistic daily timer](https://www.inspora.design/posts/artistic-daily-timer), [Glassmorphic menus](https://www.inspora.design/posts/glassmorphic-menus)) | [Inspora](https://www.inspora.design/) | Nur als Inspiration verwendet (Kap. 3.4.1). Keine Designs, Bilder, Logos oder Code übernommen. |
   | Design-Skills für den KI-Agenten (`variant`, `better-*`) von Jakub Krehel | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | MIT. Nur als Anleitung beim Gestalten und Prüfen verwendet, die Dateien sind nicht im Repository. |
-  | _[Bibliothek, z. B. MIDI-Parser]_ | _[npm-/GitHub-Link]_ | _[z. B. MIT]_ |
-  | _[Bilder der Song-Kacheln, Icons, Schriften]_ | _[Link]_ | _[Lizenz]_ |
+  | MIDI-Parser `@tonejs/midi` | [GitHub](https://github.com/Tonejs/Midi) | MIT |
+  | Datenbank-Treiber `mongodb` | [GitHub](https://github.com/mongodb/node-mongodb-native) | Apache 2.0 |
+  | Framework: `svelte`, `@sveltejs/kit`, `@sveltejs/adapter-netlify`, `@sveltejs/vite-plugin-svelte` | [GitHub](https://github.com/sveltejs) | MIT |
+  | Build und Tests: `vite`, `vitest` | [Vite](https://github.com/vitejs/vite), [Vitest](https://github.com/vitest-dev/vitest) | MIT |
+  | Logo, Symbole, Notenzeichnung und gestaltete Deckbilder in der App | Für dieses Projekt als SVG oder Text erstellt, mit KI-Unterstützung (Kap. 6) | Keine fremden Vorlagen |
+  | Favicon (Svelte-Logo) | Aus dem Grundgerüst von `npx sv create`, [Svelte](https://github.com/sveltejs) | Logo des Svelte-Projekts |
+  | Schriften | Systemschriften und Georgia des jeweiligen Geräts | Keine Schriftdateien eingebunden |
+  | Bilder in den Song-Kacheln des Mockups (Kap. 3.3) | _[Quelle ergänzen]_ | _[Lizenz ergänzen]_ |
 
-  <!-- TODO: In der App und im Repo nur MIDI-Dateien mit klarer Lizenz verwenden (gemeinfreie Werke, z. B. Mutopia Project) oder selbst eingespielte.
-       Keine Dateien aktueller Songs (z. B. Kanye West aus dem Mockup) ins Repo oder in die Online-App. -->
-- **Testskript & Materialien:** _[Link/Datei]_
-- **Rohdaten/Auswertung:** _[Link/Datei]_
+- **Testskript & Materialien:** [Testkonzept mit Aufgaben](docs/05-validate/testkonzept.pdf)
+- **Rohdaten/Auswertung:** [Protokoll P1](docs/05-validate/protokoll-p1.md), [Protokoll P2](docs/05-validate/protokoll-p2.md), Auswertung in [Kap. 3.5](#35-validate)
