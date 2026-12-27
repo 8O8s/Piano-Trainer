@@ -84,7 +84,6 @@ Der Piano-Trainer ist eine Web-App, mit der man Klavier mit den eigenen Liebling
 
 ## 3. Vorgehen & Artefakte
 Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Understand & Define, Sketch, Decide, Prototype, Validate).
-<!-- TODO: Alle Artefakte (Fotos, PDFs, Exporte) im Ordner docs/ ablegen und hier als Bild oder Link einbinden, z. B. ![Proto-Persona Billy](docs/01-understand/persona-billy.png) -->
 
 ### 3.1 Understand & Define
 - **Zielgruppenverständnis:**
@@ -101,12 +100,20 @@ Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Und
     - Wie könnten wir ein zu schweres Stück aus einer MIDI-Datei automatisch in kleine, machbare Lernetappen zerlegen?
     - Wie könnten wir Lernenden ohne Lehrperson sichtbar machen, welche Stellen sie schon können und welche sie noch üben müssen?
   - **Recherche:** Bestehende Lösungen wurden verglichen: Synthesia und PianoBooster (eigener MIDI-Import möglich) sowie kataloggebundene Apps wie Flowkey.
-    <!-- TODO (Pluspunkte bei «Vorgehen»): kurze Vergleichstabelle der Lösungen ergänzen (MIDI-Import / geführter Lernweg / Fortschritt / Kosten) -->
+
+    | Lösung | Eigene MIDI-Datei | Geführter Lernweg mit Fortschritt | Kosten |
+    |---|---|---|---|
+    | Synthesia | Ja | Nein | Nicht erhoben |
+    | PianoBooster | Ja | Nein | Nicht erhoben |
+    | Flowkey (Lern-App mit Katalog) | Nein | Ja | 10–20 CHF pro Monat |
+    | **Piano-Trainer** | **Ja** | **Ja, in Etappen** | **Kostenlos** |
+
   - **Proto-Personas (Übung 9):**
     - **Billy Flowers, 21**, Klavier-Anfänger ohne Lehrperson. *Umfeld:* kleines Budget, keine Lehrperson, keine Musikerfahrung. *Ziele:* Lieblingssongs und Klavier spielen können. *Aufgaben:* regelmässig üben, korrekte Technik, Musiktheorie lernen. *Frustpunkte:* Wunschsong fehlt in Lern-Apps, YouTube-Tutorials helfen nicht beim Lernen.
     - **Emilia Galloti, 29**, fortgeschrittene Pianistin. *Umfeld:* beherrscht Musiktheorie, hat bereits eine gute Technik, übt regelmässig. *Ziele:* ein Traumstück spielen, ein Stück schrittweise meistern. *Aufgaben:* regelmässig üben, Klavierstück lernen. *Frustpunkte:* Notenblätter sind nicht interaktiv, kein direktes Feedback, sinkende Motivation.
-    <!-- TODO: Bilder der Personas einbinden. Übung 9 verlangt 2–3 Personas; optional eine dritte für die Gruppe «Studierende mit wenig Zeit/Budget» ergänzen.
-         Ebenfalls notieren: Wo bestehen noch Unsicherheiten? Welche Annahmen werden in der Evaluation geprüft? -->
+
+    ![Steckbriefe der Proto-Personas Billy Flowers und Emilia Galloti](docs/01-understand/personas.png)
+
 - **Wesentliche Erkenntnisse:**
   - Eigene MIDI-Dateien laden können bereits einige Programme (Synthesia, PianoBooster). Die Lücke ist also nicht der Import.
   - Keines dieser Programme macht aus der Datei einen geführten Lernweg mit Etappen und sichtbarem Fortschritt.
@@ -114,10 +121,24 @@ Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Und
   - → Der Mehrwert des Piano-Trainers liegt in der Kombination: **eigener Song + geführter Lernweg**.
 
 ### 3.2 Sketch
-- **Variantenüberblick:** Mit der Methode Crazy 8s wurden acht Varianten _[des Features / der Schritte im Flow «…»]_ skizziert. <!-- TODO: Welches Feature/welchen Flow hast du skizziert? Die acht Varianten in je einem Satz und ihre wesentlichen Unterschiede beschreiben. -->
+- **Variantenüberblick:** Mit der Methode Crazy 8s habe ich den Ablauf vom Import bis zum Üben skizziert. Von den acht Feldern sind fünf ausgefüllt. Sie zeigen keine Alternativen, sondern je eine Seite der App:
+
+  | Seite | Inhalt der Skizze |
+  |---|---|
+  | Startseite | Zuletzt geübte Songs als Kacheln |
+  | Meine Songs | Liste aller Songs |
+  | Import | Feld für die MIDI-Datei (Drag & Drop) und Upload-Button |
+  | Song üben | Noten oben, Klaviatur unten |
+  | Fortschritt | Fortschrittsbalken und schwierige Stellen zum Üben |
 - **Skizzen:**
-  - _[Foto der Crazy 8s inkl. Dots und Kommentare]_ <!-- TODO: ![Crazy 8s](docs/02-sketch/crazy8s.jpg) -->
-  - _[Foto der ausgearbeiteten Skizze (Happy Path)]_ <!-- TODO: ![Ausgearbeitete Skizze](docs/02-sketch/skizze.jpg) -->
+  - *Crazy 8s* mit den Dots (grün) und Kommentaren (mit Ausrufezeichen) aus dem Peer-Feedback:
+
+    ![Crazy 8s mit fünf skizzierten Seiten, drei grünen Dots und Kommentaren](docs/02-sketch/crazy8s.png)
+  - *Ausgearbeitete Skizze* nach dem Feedback:
+
+    ![Ausgearbeitete Skizze mit Startseite, Songliste, Import, Übungsseite und Fortschritt](docs/02-sketch/skizze.png)
+
+    Neu sind das Upload-Feld auf der Startseite sowie Handauswahl («Left/Right»), Tempo und «Wait mode» auf der Übungsseite. Handauswahl, Tempo und Warte-Modus habe ich später als Erweiterungen umgesetzt (Kap. 4.1.1 und 4.1.2). Nicht umgesetzt sind das Sortieren der Songs, die Übungszeit und die Seite mit häufigen Fehlern. Den Fortschritt zeigt die App stattdessen im Katalog, auf der Startseite und auf der Übungsseite.
   - **Feedback aus dem Peer-Dot-Voting:**
     - Das Drag-&-Drop-Feld soll auf die Startseite.
     - Auf der Übungsseite soll die Klaviatur ein- und ausgeblendet werden können (Toggle).
@@ -125,10 +146,10 @@ Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Und
 
 ### 3.3 Decide
 - **Gewählte Variante & Begründung:**
-  - Gewählt wurde Variante _[Nr./Name]_, weil _[…]_. <!-- TODO -->
+  - Die Skizzen zeigten einen zusammenhängenden Ablauf und keine Alternativen. Zu entscheiden war darum nicht zwischen Varianten, sondern welches Feedback ich übernehme.
   - Umgang mit dem Feedback: Das Drag-&-Drop-Feld wurde auf die Startseite verschoben, und auf der Übungsseite wurde ein Toggle für die Klaviatur vorgesehen. Die Song-Kacheln auf der Startseite wurden **trotz** Feedback beibehalten, weil das Weiterüben eines angefangenen Songs die häufigste Aufgabe ist und die Kacheln den Wiedereinstieg mit einem Klick ermöglichen.
-  - **Entscheidkriterien:** _[z. B. Anzahl Dots, Abdeckung des Hauptworkflows, Klicks bis zum Ziel, Umsetzbarkeit mit SvelteKit]_
-  <!-- TODO (wichtig für die 15 Punkte «Vorgehen»): Kriterien explizit nennen. Ideal: kleine Bewertungstabelle (Varianten × Kriterien) bzw. Nutzwertanalyse. -->
+  - **Entscheidkriterien:** Ausschlaggebend war der Aufwand für die Umsetzung.
+  - Drei Varianten im eigentlichen Sinn habe ich später für den Aufbau der Übungsseite verglichen (Kap. 3.4.1).
 - **End-to-End-Ablauf:** User Journey Map (SOLL) «Song importieren und spielen»:
 
   | | 1) MIDI-Datei herunterladen | 2) MIDI-Datei einfügen | 3) Song im Katalog anklicken | 4) Spielen |
@@ -140,7 +161,10 @@ Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Und
   | **Risiko** | Keine MIDI-Datei gefunden | Datei kann nicht importiert werden | Falscher Song angeklickt | Falsche Einstellungen |
   | **Mitigation** | Hinweis, wo man MIDI-Dateien findet | MIDI-Format verlangen, klare Fehlermeldung | Klare Übersicht der Songs | Nutzerfreundliches UI |
 
-  <!-- TODO: Bild der Original-Map einbinden. Falls Etappen/Fortschritt Teil des Hauptworkflows werden: Journey um einen Schritt «Etappe abschliessen» ergänzen. -->
+  Original aus Übung 9 (die Tabelle oben ist sprachlich überarbeitet und ergänzt):
+
+  ![Original der User Journey Map «Song importieren und spielen»](docs/03-decide/user-journey-map.png)
+
 - **Mockup:** Link siehe «Figma / Referenz-Mockup» in der [Projektübersicht](#projektübersicht--zugänge). Das Mockup wurde in Figma ohne KI-Funktionen erstellt und ist klickbar (Navbar, Song-Kacheln und «Üben»-Buttons sind verlinkt).
 
   | Page | Inhalt / Zweck |
