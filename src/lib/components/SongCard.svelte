@@ -9,69 +9,68 @@
 <!-- Preload only on tap: loading the practice page updates lastPracticedAt -->
 <a class="card" href="/songs/{song.id}" data-sveltekit-preload-data="tap">
 	<span class="cover"><SongCover {song} /></span>
-	<span class="title">{song.title}</span>
-	{#if song.composer}
-		<span class="composer">{song.composer}</span>
-	{/if}
-	{#if song.stageCount > 0}
-		<span class="progress">
-			<ProgressBar done={song.doneCount} total={song.stageCount} />
-		</span>
-	{/if}
+	<span class="text">
+		<span class="title">{song.title}</span>
+		{#if song.composer}
+			<span class="composer">{song.composer}</span>
+		{/if}
+		{#if song.stageCount > 0}
+			<span class="progress">
+				<ProgressBar done={song.doneCount} total={song.stageCount} />
+			</span>
+		{/if}
+	</span>
 </a>
 
 <style>
 	.card {
+		--cover-radius: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
 		height: 100%;
-		padding: 1rem;
-		background: #fff;
-		border: 1px solid #d6d6d6;
-		border-radius: 12px;
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-m);
+		background: var(--color-surface);
 		color: var(--color-text);
 		text-decoration: none;
+		overflow: hidden;
 		-webkit-tap-highlight-color: transparent;
-		transition: box-shadow 0.15s;
+		transition:
+			box-shadow var(--duration-fast) ease-out,
+			border-color var(--duration-fast) ease-out;
 	}
 
 	@media (hover: hover) {
 		.card:hover {
-			box-shadow: 0 2px 10px rgb(0 0 0 / 0.12);
+			border-color: var(--color-control-line);
+			box-shadow: var(--shadow-2);
 		}
 	}
 
 	.card:active {
-		background: #fafafa;
+		background: var(--color-surface-raised);
 	}
 
-	.card:focus-visible {
-		outline: 3px solid var(--color-text);
-		outline-offset: 3px;
-	}
-
-	.cover {
-		margin-bottom: 0.4rem;
+	.text {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		padding: var(--space-3) var(--space-4) var(--space-4);
 	}
 
 	.title {
-		font-size: 1.15rem;
+		font-family: var(--font-title);
+		font-size: 1.25rem;
+		line-height: 1.3;
 		overflow-wrap: anywhere;
 	}
 
 	.composer {
-		color: #555;
+		color: var(--color-text-secondary);
 	}
 
 	.progress {
 		margin-top: auto;
-		padding-top: 0.4rem;
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.card {
-			transition: none;
-		}
+		padding-top: var(--space-3);
 	}
 </style>

@@ -57,11 +57,21 @@
 
 <style>
 	.cover {
+		position: relative;
 		display: block;
 		aspect-ratio: 4 / 3;
 		overflow: hidden;
-		border-radius: 8px;
-		background: var(--color-surface);
+		border-radius: var(--cover-radius, var(--radius-s));
+		background: var(--color-surface-raised);
+	}
+
+	/* Fine edge, so light images do not melt into the paper */
+	.cover::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
 	}
 
 	img,
@@ -73,7 +83,7 @@
 	}
 
 	text {
-		font-family: inherit;
+		font-family: var(--font-title);
 		font-size: 44px;
 	}
 </style>

@@ -108,19 +108,23 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
-		margin-bottom: 1.25rem;
-		font-size: 1.05rem;
+		gap: var(--space-1);
+		margin-bottom: var(--space-5);
+	}
+
+	#cover-label {
+		font-weight: 600;
 	}
 
 	.row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 1rem;
+		gap: var(--space-4);
 	}
 
 	.preview {
 		width: 12rem;
+		--cover-radius: var(--radius-m);
 	}
 
 	.side {
@@ -130,21 +134,11 @@
 	.buttons {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.75rem;
+		gap: var(--space-3);
 	}
 
 	.button {
 		position: relative;
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		padding: 0 1rem;
-		border: 1px solid #888;
-		background: #fff;
-		color: var(--color-text);
-		font: inherit;
-		cursor: pointer;
-		-webkit-tap-highlight-color: transparent;
 	}
 
 	.button:disabled,
@@ -162,20 +156,19 @@
 		cursor: inherit;
 	}
 
-	.button:focus-visible,
 	.button:has(input:focus-visible) {
-		outline: 3px solid var(--color-text);
+		outline: 3px solid var(--color-focus);
 		outline-offset: 3px;
 	}
 
 	.hint {
-		margin: 0.6rem 0 0;
-		color: #555;
-		font-size: 1rem;
+		margin: var(--space-2) 0 0;
+		color: var(--color-text-secondary);
+		font-size: var(--text-s);
 	}
 
 	.field-error {
-		margin: 0.4rem 0 0;
-		color: #b00020;
+		margin: var(--space-2) 0 0;
+		color: var(--color-error);
 	}
 </style>

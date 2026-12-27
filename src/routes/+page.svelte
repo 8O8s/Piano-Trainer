@@ -1,6 +1,7 @@
 <script>
 	import MidiImportForm from '#lib/components/MidiImportForm.svelte';
 	import SongCard from '#lib/components/SongCard.svelte';
+	import StaffOrnament from '#lib/components/StaffOrnament.svelte';
 
 	/** @type {import('./$types').PageProps} */
 	let { data } = $props();
@@ -11,9 +12,12 @@
 </svelte:head>
 
 <section class="recent" aria-labelledby="recent-heading">
-	<h1 id="recent-heading">Weiter lernen</h1>
+	<div class="heading">
+		<h1 id="recent-heading">Weiter lernen</h1>
+		<div class="ornament"><StaffOrnament /></div>
+	</div>
 
-	<div class="panel">
+	<div>
 		{#if data.dbError}
 			<p class="message error" role="alert">
 				Die Datenbank ist im Moment nicht erreichbar. Bitte versuche es später nochmals.
@@ -34,46 +38,63 @@
 </section>
 
 <section class="import" aria-labelledby="import-heading">
-	<h2 id="import-heading">Neuen Song importieren</h2>
+	<h2 id="import-heading" class="section-title">Neuen Song importieren</h2>
 	<MidiImportForm />
 </section>
 
 <style>
-	.panel {
-		padding: clamp(1rem, 2.5vw, 1.5rem);
-		background: #f4f4f4;
-		border-radius: 4px;
+	/* The title sits on a fine line that runs into the drawing */
+	.heading {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--space-5);
+		margin-bottom: var(--space-5);
+		border-bottom: 1px solid var(--color-line);
+	}
+
+	.heading h1 {
+		margin-bottom: var(--space-3);
+	}
+
+	.ornament {
+		margin-bottom: var(--space-2);
+		color: var(--color-text-secondary);
+	}
+
+	@media (max-width: 600px) {
+		.ornament {
+			display: none;
+		}
 	}
 
 	.cards {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
-		gap: clamp(1rem, 2.5vw, 1.5rem);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+		gap: var(--space-5);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.message {
+		max-width: 65ch;
 		margin: 0;
-		font-size: 1.125rem;
+		font-size: var(--text-l);
+		text-wrap: pretty;
 	}
 
 	.message a {
-		color: var(--color-text);
+		color: var(--color-accent-text);
 	}
 
 	.error {
-		color: #b00020;
+		color: var(--color-error);
 	}
 
 	.import {
-		margin-top: 2.5rem;
-	}
-
-	h2 {
-		font-weight: normal;
-		font-size: clamp(1.25rem, 2.5vw, 1.5rem);
-		margin: 0 0 1rem;
+		margin-top: var(--space-7);
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--color-line);
 	}
 </style>
