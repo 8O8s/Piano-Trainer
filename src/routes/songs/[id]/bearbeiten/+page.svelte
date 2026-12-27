@@ -1,6 +1,7 @@
 <script>
 	import { enhance } from '$app/forms';
 	import { page } from '$app/state';
+	import CoverField from '#lib/components/CoverField.svelte';
 
 	/** @type {import('./$types').PageProps} */
 	let { data, form } = $props();
@@ -10,6 +11,9 @@
 
 	let saving = $state(false);
 	let deleting = $state(false);
+	let preparingCover = $state(false);
+	/** @type {CoverField | undefined} */
+	let coverField = $state();
 
 	const imported = $derived(page.url.searchParams.has('importiert') && !form);
 	// After a failed submit show what the user typed, otherwise the stored values
@@ -36,8 +40,10 @@
 <form
 	method="POST"
 	action="?/save"
+	enctype="multipart/form-data"
 	novalidate
-	use:enhance={() => {
+	use:enhance={({ formData }) => {
+		coverField?.addTo(formData);
 		saving = true;
 		return async ({ update }) => {
 			// On success this follows the redirect to the catalogue; on errors the typed values stay
@@ -79,6 +85,13 @@
 		{/if}
 	</div>
 
+	<CoverField
+		bind:this={coverField}
+		bind:busy={preparingCover}
+		song={data.song}
+		serverError={form?.coverError}
+	/>
+
 	<div class="field">
 		<label for="source">Quelle (URL)</label>
 		<input
@@ -119,7 +132,7 @@
 	</div>
 
 	<div class="actions">
-		<button class="primary" type="submit" disabled={saving || deleting}>
+		<button class="primary" type="submit" disabled={saving || deleting || preparingCover}>
 			{saving ? 'Wird gespeichert …' : 'Speichern'}
 		</button>
 		<a class="secondary" href="/katalog">Zum Katalog</a>

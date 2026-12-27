@@ -3,6 +3,7 @@
 	import { afterNavigate, goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ProgressBar from '#lib/components/ProgressBar.svelte';
+	import SongCover from '#lib/components/SongCover.svelte';
 
 	/** @type {import('./$types').PageProps} */
 	let { data } = $props();
@@ -63,6 +64,7 @@
 		<ul class="song-list" bind:this={list}>
 			{#each data.songs as song (song.id)}
 				<li class:saved={song.id === savedId}>
+					<div class="thumbnail"><SongCover {song} /></div>
 					<div class="song-info">
 						{#if song.id === savedId}
 							<span class="saved-label">Gerade gespeichert</span>
@@ -120,6 +122,11 @@
 		font-weight: bold;
 	}
 
+	.thumbnail {
+		flex-shrink: 0;
+		width: 5.5rem;
+	}
+
 	.song-info {
 		display: flex;
 		flex-direction: column;
@@ -129,6 +136,8 @@
 		min-width: 0;
 		/* Fits «10 von 25 Etappen», so all bars in the list have the same width */
 		--progress-text-width: 8.5rem;
+		--progress-bar-width: 6rem;
+		--progress-wrap: wrap;
 	}
 
 	.song-name {
@@ -180,11 +189,15 @@
 	/* Narrow portrait / split view: buttons go below the title */
 	@media (max-width: 600px) {
 		.song-list li {
-			flex-direction: column;
-			align-items: stretch;
+			flex-wrap: wrap;
+		}
+
+		.thumbnail {
+			width: 4.5rem;
 		}
 
 		.buttons {
+			flex-basis: 100%;
 			justify-content: flex-end;
 		}
 	}

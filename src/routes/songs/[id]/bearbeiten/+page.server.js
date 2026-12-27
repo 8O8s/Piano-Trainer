@@ -1,6 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { deleteSong, getSongById, updateSong } from '#lib/server/db.js';
-import { validateSongFields } from '#lib/server/validation.js';
+import { readCover, validateSongFields } from '#lib/server/validation.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ params }) {
@@ -14,15 +14,17 @@ export async function load({ params }) {
 /** @type {import('./$types').Actions} */
 export const actions = {
 	save: async ({ params, request }) => {
-		const { values, errors } = validateSongFields(await request.formData());
+		const formData = await request.formData();
+		const { values, errors } = validateSongFields(formData);
+		const { cover, error: coverError } = await readCover(formData);
 
-		if (Object.keys(errors).length > 0) {
-			return fail(400, { values, errors });
+		if (Object.keys(errors).length > 0 || coverError) {
+			return fail(400, { values, errors, coverError });
 		}
 
 		let found;
 		try {
-			found = await updateSong(params.id, values);
+			found = await updateSong(params.id, values, cover);
 		} catch (err) {
 			console.error('Failed to update song:', err);
 			return fail(503, {
