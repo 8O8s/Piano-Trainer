@@ -396,15 +396,50 @@ Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im 
      Auch KI-Unterstützung bei der Dokumentation (z. B. dieser Entwurf mit Claude) gehört hierher. -->
 
 ### 6.1 KI-Tools
-- **Eingesetzte Tools**: _[z. B. GitHub Copilot (Copilot Student, automatische Modellwahl), Claude; Version/Variante wenn bekannt]_
-- **Zweck & Umfang**: _[wie, wofür und in welchem Ausmass; welche Teile stammen ganz/teilweise aus KI-Unterstützung?]_
-- **Eigene Leistung (Abgrenzung):** _[z. B. Problemanalyse, Personas, Crazy 8s, Skizzen und Figma-Mockup ohne KI erstellt; …]_
+- **Eingesetzte Tools**:
+
+  | Tool | Einsatz |
+  |---|---|
+  | Claude Code in VS Code (Opus 5.5, ab 26.12.2026 Opus 5.6) | Coding-Agent für die Umsetzung aller Issues, Fehlerbehebung, Git-Arbeiten und Teile der Dokumentation |
+  | Claude (claude.ai) | Analyse der Anforderungen, Entwürfe für Issues, `AGENTS.md`, den Skill und Teile dieses READMEs |
+  | GitHub Copilot (Agent-Modus) | Nur zu Beginn: erste Fassung von `AGENTS.md` |
+
+- **Zweck & Umfang**: Der KI-Anteil ist hoch. Die einzelnen Einsätze sind mit Datum, Aufgabe und Ergebnis im [KI-Log](docs/ki-einsatz.md) festgehalten.
+  - *Code:* Auf dem Grundgerüst von `npx sv create` hat Claude Code den Anwendungscode geschrieben, von der Navbar (#1) bis zur Notenansicht (#31).
+  - *Issues:* Die Texte der Issues #1 bis #8 und der Verbesserungen aus der Evaluation hat Claude entworfen, #40 hat Claude Code erstellt.
+  - *Dokumentation:* Claude hat die README-Vorlage mit Inhalten aus meinen Übungen 8 bis 10 vorbefüllt und Kap. 3.5 aus meinen Testunterlagen entworfen. Claude Code hat Kap. 3.4.1, 3.4.2, das Vorher/Nachher in Kap. 3.5 und Kap. 6.1 und 6.2 geschrieben und die Screenshots der App erstellt.
+
+- **Eigene Leistung (Abgrenzung):**
+  - *Konzept:* Problemraumanalyse, Personas, Crazy 8s, Skizzen und User Journey Map stammen aus meinen Übungsabgaben. Das Figma-Mockup habe ich ohne KI-Funktionen erstellt.
+  - *Evaluation:* Ich habe beide Tests selbst geplant und durchgeführt. Die Ideen für Verbesserungen stammen aus den Tests und meiner eigenen Liste.
+  - *Betrieb:* Datenbank in MongoDB Atlas, Netlify-Site und Zugangsdaten habe ich selbst eingerichtet und einen Formatfehler in `DB_URI` behoben, auf den der Agent hingewiesen hatte.
+  - *Entscheide und Abnahme:* Ich habe die Pläne freigegeben und die Funktionen im Browser und auf dem iPad geprüft.
 
 ### 6.2 Vorgehen mit KI
-- **Arbeitsablauf & Aufgabenverteilung:** _[Welche Aufgaben selbst, welche an KI übertragen? Welche Handlungsspielräume hatte der Agent, wann wurde eingegriffen?]_
-- **Prompt-Vorgehen & Kontext:** _[z. B. Issues mit Akzeptanzkriterien als Auftrag, Plan-Modus vor grösseren Schritten, AGENTS.md als Kontext]_
-- **Konfiguration & Werkzeuge:** _[AGENTS.md im Repo-Root verlinken; weitere Skills/MCP, sonst «Keine»]_
-- **Prüfung & Überarbeitung:** _[Diffs reviewt, im Browser getestet, Tests, Lizenzen von Bibliotheken und Inhalten geprüft]_
+- **Arbeitsablauf & Aufgabenverteilung:** Ab Issue #2 lief jede Funktion nach demselben Ablauf:
+
+  | Schritt | Wer |
+  |---|---|
+  | 1. Issue mit User Story und Akzeptanzkriterien auswählen | Ich |
+  | 2. Eigenen Branch erstellen und Plan mit Annahmen vorlegen | Agent |
+  | 3. Plan prüfen und freigeben | Ich |
+  | 4. Umsetzen, `npm run build` ausführen, Akzeptanzkriterien prüfen | Agent |
+  | 5. Pull Request mit Testschritten und Entwurf fürs KI-Log erstellen | Agent |
+  | 6. Von Hand testen und Ergebnis fürs KI-Log festhalten | Ich |
+  | 7. Mergen | Ich |
+
+  - *Spielraum des Agenten:* Innerhalb des freigegebenen Plans arbeitete er selbstständig. Mergen, Force-Push und direkte Änderungen an `main` waren ihm untersagt, neue Pakete brauchten meine Zustimmung. Einzige Ausnahme: [PR #36](https://github.com/8O8s/Piano-Trainer/pull/36) (nur Dokumentation) hat er auf meine ausdrückliche Anweisung gemergt.
+  - *Eingriffe:* Beim Plan zu Issue #1 habe ich die Optimierung für Tablets ergänzt. Nach dem Test von #28 habe ich einen Anzeigefehler auf dem iPad gemeldet und beheben lassen ([PR #37](https://github.com/8O8s/Piano-Trainer/pull/37)).
+- **Prompt-Vorgehen & Kontext:** Der Auftrag stand im Issue, darum genügte meist ein kurzer Prompt wie «Setze Issue #30 um». Den Projektkontext (Architektur, Konventionen, Regeln) las der Agent aus `AGENTS.md`. Für Aufgaben ohne Issue habe ich ausführlichere Prompts mit Schritten, Verboten und Stopps für meine Freigabe verwendet, zum Beispiel für die Evaluationsdokumentation.
+- **Konfiguration & Werkzeuge:**
+  - [AGENTS.md](AGENTS.md): Projektkontext und Arbeitsregeln
+  - [Skill `issue-umsetzen`](.agents/skills/issue-umsetzen/SKILL.md): eigener Skill, der den Ablauf oben festlegt
+  - GitHub CLI (`gh`) für Issues und Pull Requests
+  - Chrome ohne Fenster (headless), vom Agenten für Tests und Screenshots gesteuert
+- **Prüfung & Überarbeitung:**
+  - *Durch den Agenten:* Build und Akzeptanzkriterien bei jedem Issue, ab #28 auch automatisierte Abläufe in Chrome mit Testdaten. Eine dauerhafte Testsuite gibt es im Repository nicht. Schreibzugriffe auf die Live-Datenbank hat er nicht getestet.
+  - *Durch mich:* Funktionen im Browser und ab #28 ausdrücklich auch auf dem iPad getestet. Den unsichtbaren Text der Status-Buttons auf dem iPad hatte der Agent nicht bemerkt.
+  - *Lizenzen:* Die direkt eingebundenen Pakete stehen unter MIT (SvelteKit, Svelte, Vite, `@tonejs/midi` u. a.) oder Apache 2.0 (`mongodb`). Im Repository liegen keine MIDI-Dateien. Einen urheberrechtlich geschützten Song im Live-Katalog hat der Agent gemeldet, ich habe ihn entfernt.
 
 ### 6.3 Reflexion
 _[Nutzen, Grenzen, Risiken/Qualitätssicherung; konkret statt allgemein, inkl. Fehlschläge]_
