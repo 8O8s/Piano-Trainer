@@ -6,7 +6,7 @@
 	import PracticeControls from '#lib/components/PracticeControls.svelte';
 	import SheetView from '#lib/components/SheetView.svelte';
 	import StageStatus from '#lib/components/StageStatus.svelte';
-	import { getAudioContext, playNote, setVolume, stopAll } from '#lib/audio.js';
+	import { getAudioContext, loadPiano, playNote, setVolume, stopAll } from '#lib/audio.js';
 	import {
 		STATUS_LABELS,
 		STATUS_VALUES,
@@ -45,9 +45,14 @@
 	});
 	let settingsLoaded = $state(false);
 	let savingStatus = $state(false);
+	/** @type {'loading' | 'ready' | 'failed'} */
+	let pianoSound = $state('loading');
 
 	const song = $derived(data.song);
 	const range = $derived(keyRange(song.notes));
+	// Plain numbers, so saving a status does not load the sound again
+	const lowestKey = $derived(range.from);
+	const highestKey = $derived(range.to);
 	const hands = $derived(assignHands(song.notes));
 	const stage = $derived(song.stages.find((s) => s.number === selectedNumber) ?? song.stages[0]);
 	const stageData = $derived(
@@ -230,6 +235,19 @@
 		}
 	});
 
+	// Loads the recordings this song needs; until then the synth plays
+	$effect(() => {
+		let current = true;
+		pianoSound = 'loading';
+		loadPiano(lowestKey, highestKey)
+			.then(() => current && (pianoSound = 'ready'))
+			.catch((err) => {
+				console.warn('Piano samples not available:', err);
+				if (current) pianoSound = 'failed';
+			});
+		return () => (current = false);
+	});
+
 	onDestroy(() => {
 		if (frame) cancelAnimationFrame(frame);
 		stopAll();
@@ -336,6 +354,13 @@
 				onstop={stop}
 				onchange={changeSettings}
 			/>
+			<p class="sound-status" role="status">
+				{#if pianoSound === 'loading'}
+					<span class="spinner" aria-hidden="true"></span> Klavierklang wird geladen …
+				{:else if pianoSound === 'failed'}
+					Der Klavierklang konnte nicht geladen werden. Du hörst einen einfacheren Klang.
+				{/if}
+			</p>
 
 			{#if stageData.notes.length === 0}
 				<p class="empty">In dieser Etappe gibt es keine Noten (Pause).</p>
@@ -573,6 +598,37 @@
 	.edit-link:focus-visible {
 		outline: 3px solid var(--color-text);
 		outline-offset: 3px;
+	}
+
+	.sound-status {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		/* Always takes up one line, so nothing moves when the message disappears */
+		min-height: 1.5rem;
+		margin: 0 0 0.5rem;
+		color: #555;
+	}
+
+	.spinner {
+		width: 1rem;
+		height: 1rem;
+		border: 2px solid #bbb;
+		border-top-color: var(--color-accent);
+		border-radius: 50%;
+		animation: spin 0.9s linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(1turn);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.spinner {
+			animation: none;
+		}
 	}
 
 	.legend {

@@ -1,0 +1,11 @@
+Salamander Grand Piano (Yamaha C5)
+Author: Alexander Holm
+Source: https://archive.org/details/SalamanderGrandPianoV3
+License: Creative Commons Attribution 3.0 (CC BY 3.0)
+         https://creativecommons.org/licenses/by/3.0/
+
+These 30 MP3 files are the reduced set published with Tone.js
+(https://github.com/Tonejs/audio/tree/master/salamander): one velocity layer,
+every third semitone. The files themselves are unchanged. While playing, the app
+mixes them to mono, shortens them, evens out their loudness and transposes them
+to the semitones in between.
