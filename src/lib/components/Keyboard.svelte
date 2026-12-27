@@ -68,23 +68,28 @@
 	{/if}
 {/snippet}
 
-<div
-	class="keyboard"
-	role={onpress ? 'group' : 'img'}
-	aria-label="Klaviatur von {noteName(from)} bis {noteName(to)}"
->
-	{#each [...whiteKeys, ...blackKeys] as key (key.midi)}
-		{@render keyElement(key)}
-	{/each}
+<div class="bed">
+	<div
+		class="keyboard"
+		role={onpress ? 'group' : 'img'}
+		aria-label="Klaviatur von {noteName(from)} bis {noteName(to)}"
+	>
+		{#each [...whiteKeys, ...blackKeys] as key (key.midi)}
+			{@render keyElement(key)}
+		{/each}
+	</div>
 </div>
 
 <style>
+	/* Light bed around the keys, so the black ones stand out from the dark stage */
+	.bed {
+		padding: 6px var(--instrument-inset) 10px;
+		background: var(--keyboard-bed);
+	}
+
 	.keyboard {
 		position: relative;
-		height: clamp(90px, 16vw, 150px);
-		background: #222;
-		border-radius: 0 0 6px 6px;
-		overflow: hidden;
+		height: var(--keyboard-height, clamp(100px, 15vw, 150px));
 		-webkit-user-select: none;
 		user-select: none;
 	}
@@ -92,7 +97,6 @@
 	.key {
 		position: absolute;
 		top: 0;
-		box-sizing: border-box;
 	}
 
 	button.key {
@@ -113,46 +117,55 @@
 		outline-offset: -3px;
 	}
 
+	button.black:focus-visible {
+		outline-color: var(--color-accent-text);
+	}
+
 	.white {
 		height: 100%;
-		background: #fff;
-		border: 1px solid #222;
+		background: linear-gradient(#e4dfd2, #fff 12%, #fff 88%, #ece8dd 96%);
+		border: 1px solid #6f6858;
 		border-top: none;
-		border-radius: 0 0 4px 4px;
+		border-radius: 0 0 5px 5px;
+		box-shadow: 0 2px 0 #a39b86;
 	}
 
 	.black {
 		height: 62%;
 		z-index: 1;
-		background: #1a1a1a;
-		border-radius: 0 0 3px 3px;
+		background: linear-gradient(90deg, #0d0d0d, #2f2f2f 18%, #1a1a1a 32%, #1a1a1a 70%, #0d0d0d);
+		border-radius: 0 0 4px 4px;
+		box-shadow:
+			inset 0 -5px 0 #3b3b3b,
+			0 3px 4px rgb(0 0 0 / 0.45);
 	}
 
 	.label {
 		position: absolute;
-		bottom: 4px;
+		bottom: 6px;
 		left: 0;
 		right: 0;
 		text-align: center;
 		font-size: 0.7rem;
-		color: #666;
+		line-height: 1;
+		color: #57524a;
 	}
 
 	.active.right {
-		background: var(--hand-right);
+		background: var(--hand-right-key);
 	}
 
 	.active.left {
-		background: var(--hand-left);
+		background: var(--hand-left-key);
 	}
 
 	/* The hand that is not being practised */
 	.active.right.pale {
-		background: var(--hand-right-pale);
+		background: var(--hand-right-key-pale);
 	}
 
 	.active.left.pale {
-		background: var(--hand-left-pale);
+		background: var(--hand-left-key-pale);
 	}
 
 	/* Keys played by the user; the symbol repeats what the colour says */
@@ -168,18 +181,35 @@
 		background: #b00020;
 	}
 
+	/* Pressed keys sit slightly lower */
+	.white.active,
+	.white[class*='pressed-'] {
+		box-shadow: 0 1px 0 #a39b86;
+	}
+
+	.black.active,
+	.black[class*='pressed-'] {
+		box-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+	}
+
+	.white.active:not(.pale) .label,
+	.white[class*='pressed-'] .label {
+		color: #fff;
+	}
+
 	.symbol {
 		position: absolute;
-		bottom: 1.2rem;
+		bottom: 1.3rem;
 		left: 0;
 		right: 0;
 		color: #fff;
 		font-size: 1.1rem;
 		font-weight: bold;
+		line-height: 1;
 		text-align: center;
 	}
 
 	.black .symbol {
-		bottom: 0.4rem;
+		bottom: 0.5rem;
 	}
 </style>

@@ -1,6 +1,7 @@
 <script>
 	import { onDestroy, onMount, tick as nextUpdate } from 'svelte';
 	import { enhance } from '$app/forms';
+	import { page } from '$app/state';
 	import Keyboard from '#lib/components/Keyboard.svelte';
 	import PianoRoll from '#lib/components/PianoRoll.svelte';
 	import PracticeControls from '#lib/components/PracticeControls.svelte';
@@ -21,6 +22,11 @@
 		notesForStage
 	} from '#lib/music.js';
 
+	import Cockpit from './variants/Cockpit.svelte';
+	import Konzert from './variants/Konzert.svelte';
+	import Pult from './variants/Pult.svelte';
+	import VariantPicker from './variants/VariantPicker.svelte';
+
 	/** @type {import('./$types').PageProps} */
 	let { data, form } = $props();
 
@@ -29,6 +35,16 @@
 		'am-ueben': '◐',
 		'kann-ich': '✓'
 	});
+
+	// Temporary: design variants of issue #34, chosen with ?__variant=…
+	const VARIANTS = [
+		{ id: 'cockpit', label: 'Cockpit', component: Cockpit },
+		{ id: 'konzert', label: 'Konzert', component: Konzert },
+		{ id: 'pult', label: 'Pult', component: Pult }
+	];
+	const variant = $derived(
+		VARIANTS.find((v) => v.id === page.url.searchParams.get('__variant')) ?? VARIANTS[0]
+	);
 
 	const SETTINGS_KEY = 'piano-trainer:practice-settings';
 	const QUIET_LEVEL = 0.3; // loudness of the other hand with «Andere Hand leise mitspielen»
@@ -363,6 +379,21 @@
 		event.target.closest('button')?.blur();
 	}
 
+	/** @type {HTMLUListElement | undefined} */
+	let stageList = $state();
+
+	// Keeps the selected stage visible in its scrollable list, without moving the page
+	$effect(() => {
+		const selected = stageList?.querySelector(`[data-stage="${selectedNumber}"]`);
+		if (!stageList || !selected) return;
+		const list = stageList.getBoundingClientRect();
+		const item = selected.getBoundingClientRect();
+		stageList.scrollBy({
+			left: Math.min(0, item.left - list.left) || Math.max(0, item.right - list.right),
+			top: Math.min(0, item.top - list.top) || Math.max(0, item.bottom - list.bottom)
+		});
+	});
+
 	onMount(() => {
 		try {
 			const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}');
@@ -416,184 +447,222 @@
 
 <svelte:window onkeydown={onKeydown} onclick={onClick} />
 
-<header class="song-header">
-	<h1>{song.title}</h1>
-	{#if song.composer}
-		<p class="composer">{song.composer}</p>
+{#snippet header()}
+	<header class="song-header">
+		<h1>{song.title}</h1>
+		{#if song.composer}
+			<p class="composer">{song.composer}</p>
+		{/if}
+		<a class="button edit-link" href="/songs/{song.id}/bearbeiten">Bearbeiten</a>
+	</header>
+{/snippet}
+
+{#snippet stages(/** @type {'list' | 'strip' | 'grid'} */ kind)}
+	<nav class="stages {kind}" aria-label="Etappen">
+		<h2>Etappen</h2>
+		<ul bind:this={stageList}>
+			{#each song.stages as s (s.number)}
+				<li>
+					<button
+						type="button"
+						class="stage"
+						data-stage={s.number}
+						aria-pressed={s.number === stage?.number}
+						onclick={() => selectStage(s.number)}
+					>
+						<span class="stage-name">
+							Etappe {s.number} · Takt {s.startBar}{s.endBar > s.startBar ? `–${s.endBar}` : ''}
+						</span>
+						<StageStatus status={s.status} />
+					</button>
+				</li>
+			{/each}
+		</ul>
+	</nav>
+{/snippet}
+
+{#snippet done()}
+	{#if allDone}
+		<p class="done-message" role="status">Geschafft! Du kannst den ganzen Song.</p>
 	{/if}
-	<a class="edit-link" href="/songs/{song.id}/bearbeiten">Bearbeiten</a>
-</header>
+{/snippet}
 
-{#if song.stages.length === 0}
-	<p class="empty">Dieser Song hat keine Etappen.</p>
-{:else}
-	<div class="practice">
-		<nav class="stages" aria-label="Etappen">
-			<h2>Etappen</h2>
-			<ul>
-				{#each song.stages as s (s.number)}
-					<li>
-						<button
-							type="button"
-							class="stage"
-							aria-pressed={s.number === stage?.number}
-							onclick={() => selectStage(s.number)}
-						>
-							<span class="stage-name">
-								Etappe {s.number} · Takt {s.startBar}{s.endBar > s.startBar ? `–${s.endBar}` : ''}
-							</span>
-							<StageStatus status={s.status} />
-						</button>
-					</li>
+{#snippet status()}
+	{#if stage}
+		<form
+			class="status-form"
+			method="POST"
+			action="?/status"
+			use:enhance={({ formData }) => {
+				const newStatus = formData.get('status');
+				const number = Number(formData.get('stage'));
+				savingStatus = true;
+				return async ({ result, update }) => {
+					// Reloads the song, so list, progress and «Geschafft!» stay in sync
+					await update({ reset: false });
+					savingStatus = false;
+					if (result.type === 'success' && newStatus === 'kann-ich') {
+						const next = nextStageAfter(data.song.stages, number);
+						if (next !== null) selectStage(next);
+					}
+				};
+			}}
+		>
+			<input type="hidden" name="stage" value={stage.number} />
+			<span class="status-label" id="status-label">Status von Etappe {stage.number}:</span>
+			<div class="status-buttons" role="group" aria-labelledby="status-label">
+				{#each STATUS_VALUES as value (value)}
+					<button
+						type="submit"
+						name="status"
+						{value}
+						class="button status-button status-{value}"
+						aria-pressed={stage.status === value}
+						disabled={savingStatus}
+					>
+						<span aria-hidden="true">{STATUS_ICONS[value]}</span>
+						{STATUS_LABELS[value]}
+					</button>
 				{/each}
-			</ul>
-		</nav>
-
-		<section class="player" aria-label="Übungsbereich">
-			{#if allDone}
-				<p class="done-message" role="status">Geschafft! Du kannst den ganzen Song.</p>
+			</div>
+			{#if savingStatus}
+				<span class="saving" role="status">Wird gespeichert …</span>
 			{/if}
-
-			{#if stage}
-				<form
-					class="status-form"
-					method="POST"
-					action="?/status"
-					use:enhance={({ formData }) => {
-						const newStatus = formData.get('status');
-						const number = Number(formData.get('stage'));
-						savingStatus = true;
-						return async ({ result, update }) => {
-							// Reloads the song, so list, progress and «Geschafft!» stay in sync
-							await update({ reset: false });
-							savingStatus = false;
-							if (result.type === 'success' && newStatus === 'kann-ich') {
-								const next = nextStageAfter(data.song.stages, number);
-								if (next !== null) selectStage(next);
-							}
-						};
-					}}
-				>
-					<input type="hidden" name="stage" value={stage.number} />
-					<span class="status-label" id="status-label">Status von Etappe {stage.number}:</span>
-					<div class="status-buttons" role="group" aria-labelledby="status-label">
-						{#each STATUS_VALUES as value (value)}
-							<button
-								type="submit"
-								name="status"
-								{value}
-								class="status-button status-{value}"
-								aria-pressed={stage.status === value}
-								disabled={savingStatus}
-							>
-								<span aria-hidden="true">{STATUS_ICONS[value]}</span>
-								{STATUS_LABELS[value]}
-							</button>
-						{/each}
-					</div>
-					{#if savingStatus}
-						<span class="saving" role="status">Wird gespeichert …</span>
-					{/if}
-					{#if form?.statusError}
-						<p class="status-error" role="alert">{form.statusError}</p>
-					{/if}
-				</form>
+			{#if form?.statusError}
+				<p class="status-error" role="alert">{form.statusError}</p>
 			{/if}
+		</form>
+	{/if}
+{/snippet}
 
-			<PracticeControls
-				{settings}
-				{playing}
-				{waiting}
-				canPlay={stageData.notes.length > 0 && !waiting}
-				canStop={playing || waiting || position > 0}
-				onplay={play}
-				onpause={pause}
-				onstop={stop}
-				onchange={changeSettings}
-			/>
-			{#if stageData.notes.length > 0}
-				<WaitPanel
-					phase={waitPhase}
-					canStart={chords.length > 0}
-					wanted={wantedKeys.map(noteName).join(' + ')}
-					{feedback}
-					{feedbackWrong}
-					done={notesDone}
-					total={noteCount(chords)}
-					firstTry={waitState.firstTry}
-					{devices}
-					{connecting}
-					notice={midiNotice}
-					onconnect={connect}
-					onstart={startWaiting}
-					onend={stop}
+{#snippet controls(/** @type {'bar' | 'dock' | 'column'} */ layout)}
+	<PracticeControls
+		{layout}
+		{settings}
+		{playing}
+		{waiting}
+		canPlay={stageData.notes.length > 0 && !waiting}
+		canStop={playing || waiting || position > 0}
+		onplay={play}
+		onpause={pause}
+		onstop={stop}
+		onchange={changeSettings}
+	/>
+{/snippet}
+
+{#snippet wait()}
+	{#if stageData.notes.length > 0}
+		<WaitPanel
+			phase={waitPhase}
+			canStart={chords.length > 0}
+			wanted={wantedKeys.map(noteName).join(' + ')}
+			{feedback}
+			{feedbackWrong}
+			done={notesDone}
+			total={noteCount(chords)}
+			firstTry={waitState.firstTry}
+			{devices}
+			{connecting}
+			notice={midiNotice}
+			onconnect={connect}
+			onstart={startWaiting}
+			onend={stop}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet instrument()}
+	{#if stageData.notes.length === 0}
+		<p class="empty">In dieser Etappe gibt es keine Noten (Pause).</p>
+	{:else}
+		<div class="instrument">
+			{#if settings.view === 'sheet'}
+				<SheetView
+					notes={stageData.notes}
+					duration={stageData.duration}
+					{barLines}
+					lastBar={stage?.endBar ?? 0}
+					{position}
+					{waiting}
+					hand={settings.hand}
+					label="Noten der Etappe {stage?.number}: {stageData.notes.length} Noten"
+				/>
+			{:else}
+				<PianoRoll
+					notes={stageData.notes}
+					duration={stageData.duration}
+					from={range.from}
+					to={range.to}
+					{position}
+					hand={settings.hand}
+					label="Piano-Roll der Etappe {stage?.number}: {stageData.notes.length} Noten"
 				/>
 			{/if}
-			<p class="sound-status" role="status">
-				{#if pianoSound === 'loading'}
-					<span class="spinner" aria-hidden="true"></span> Klavierklang wird geladen …
-				{:else if pianoSound === 'failed'}
-					Der Klavierklang konnte nicht geladen werden. Du hörst einen einfacheren Klang.
-				{/if}
-			</p>
-
-			{#if stageData.notes.length === 0}
-				<p class="empty">In dieser Etappe gibt es keine Noten (Pause).</p>
-			{:else}
-				{#if settings.view === 'sheet'}
-					<SheetView
-						notes={stageData.notes}
-						duration={stageData.duration}
-						{barLines}
-						lastBar={stage?.endBar ?? 0}
-						{position}
-						{waiting}
-						hand={settings.hand}
-						label="Noten der Etappe {stage?.number}: {stageData.notes.length} Noten"
-					/>
-				{:else}
-					<PianoRoll
-						notes={stageData.notes}
-						duration={stageData.duration}
+			{#if settings.showKeyboard || waitPhase !== 'off'}
+				<div class="keyboard-area" bind:this={keyboardArea}>
+					<Keyboard
 						from={range.from}
 						to={range.to}
-						{position}
-						hand={settings.hand}
-						label="Piano-Roll der Etappe {stage?.number}: {stageData.notes.length} Noten"
+						{active}
+						pressed={shownPressed}
+						onpress={waitPhase !== 'off' ? screenKeyDown : undefined}
+						onrelease={keyUp}
 					/>
-				{/if}
-				{#if settings.showKeyboard || waitPhase !== 'off'}
-					<div class="keyboard-area" bind:this={keyboardArea}>
-						<Keyboard
-							from={range.from}
-							to={range.to}
-							{active}
-							pressed={shownPressed}
-							onpress={waitPhase !== 'off' ? screenKeyDown : undefined}
-							onrelease={keyUp}
-						/>
-					</div>
-				{/if}
+				</div>
 			{/if}
+		</div>
+	{/if}
+{/snippet}
 
-			<p class="legend">
-				<span class="swatch right" aria-hidden="true"></span> Rechte Hand
-				<span class="swatch left" aria-hidden="true"></span> Linke Hand
-			</p>
-			{#if settings.view === 'sheet'}
-				<p class="hint">
-					Vereinfachte Ansicht: ohne Notenwerte, Balken und Pausen. Der Abstand zeigt, wann ein Ton
-					kommt.
-				</p>
+{#snippet legend()}
+	<div class="legend-row">
+		<p class="legend">
+			<span class="swatch right" aria-hidden="true"></span> Rechte Hand
+			<span class="swatch left" aria-hidden="true"></span> Linke Hand
+		</p>
+		<p class="sound-status" role="status">
+			{#if pianoSound === 'loading'}
+				<span class="spinner" aria-hidden="true"></span> Klavierklang wird geladen …
+			{:else if pianoSound === 'failed'}
+				Der Klavierklang konnte nicht geladen werden. Du hörst einen einfacheren Klang.
 			{/if}
-			{#if hands.estimated}
-				<p class="hint">
-					Die Aufteilung auf die Hände ist geschätzt: Töne ab C4 gelten als rechte Hand, tiefere als
-					linke.
-				</p>
-			{/if}
-		</section>
+		</p>
+		<span class="shortcut">Leertaste: Start/Pause</span>
 	</div>
+{/snippet}
+
+{#snippet hints()}
+	{#if settings.view === 'sheet'}
+		<p class="hint">
+			Vereinfachte Ansicht: ohne Notenwerte, Balken und Pausen. Der Abstand zeigt, wann ein Ton
+			kommt.
+		</p>
+	{/if}
+	{#if hands.estimated}
+		<p class="hint">
+			Die Aufteilung auf die Hände ist geschätzt: Töne ab C4 gelten als rechte Hand, tiefere als
+			linke.
+		</p>
+	{/if}
+{/snippet}
+
+{#if song.stages.length === 0}
+	{@render header()}
+	<p class="empty">Dieser Song hat keine Etappen.</p>
+{:else}
+	<VariantPicker variants={VARIANTS} active={variant.id}>
+		<variant.component
+			{header}
+			{stages}
+			{done}
+			{status}
+			{controls}
+			{wait}
+			{instrument}
+			{legend}
+			{hints}
+		/>
+	</VariantPicker>
 {/if}
 
 <style>
@@ -601,205 +670,260 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
-		gap: 0.5rem 1rem;
-		margin-bottom: 1.5rem;
+		gap: var(--space-1) var(--space-4);
+		margin-bottom: var(--space-3);
 	}
 
 	.song-header h1 {
 		margin: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.composer {
 		margin: 0;
-		color: #555;
-		font-size: 1.125rem;
+		color: var(--color-text-secondary);
 	}
 
 	.edit-link {
 		margin-left: auto;
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		color: var(--color-text);
-	}
-
-	.practice {
-		/* Hand colours, used by PianoRoll and Keyboard */
-		--hand-right: #2f7fd1;
-		--hand-right-pale: #c5dcf2;
-		--hand-left: #e0892b;
-		--hand-left-pale: #f6dcbf;
-		display: grid;
-		/* minmax(0, …) lets the stage row scroll instead of stretching the whole page */
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1.5rem;
-	}
-
-	/* Landscape tablet / desktop: stage list on the left */
-	@media (min-width: 900px) {
-		.practice {
-			grid-template-columns: 15rem minmax(0, 1fr);
-			align-items: start;
-		}
+		border-color: var(--color-line);
+		background: none;
 	}
 
 	h2 {
-		margin: 0 0 0.75rem;
-		font-size: 1.25rem;
-		font-weight: normal;
+		margin: 0;
+		font-size: var(--text-l);
+		font-weight: 600;
+		line-height: 1.3;
+	}
+
+	.stages {
+		min-width: 0;
+	}
+
+	.stages h2 {
+		margin-bottom: var(--space-2);
 	}
 
 	.stages ul {
 		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
+		gap: var(--space-2);
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-
-	/* Portrait / narrow: stages as a horizontal, scrollable row */
-	@media (max-width: 899px) {
-		.stages ul {
-			flex-direction: row;
-			overflow-x: auto;
-			padding-bottom: 0.5rem;
-		}
-
-		.stage {
-			min-width: 11rem;
-		}
 	}
 
 	.stage {
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: 0.25rem;
+		gap: var(--space-1);
 		width: 100%;
 		min-height: 44px;
-		padding: 0.6rem 0.8rem;
-		background: var(--color-surface);
+		padding: var(--space-2) var(--space-3);
 		border: 2px solid transparent;
+		border-radius: var(--radius-m);
+		background: var(--color-surface);
+		color: var(--color-text);
 		font: inherit;
-		text-align: left;
+		text-align: start;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
+		transition: background-color var(--duration-fast) ease-out;
 	}
 
 	.stage[aria-pressed='true'] {
-		background: #fff;
-		border-color: var(--color-text);
+		border-color: var(--color-selected);
+		background: var(--color-surface-raised);
+	}
+
+	.stage:focus-visible {
+		outline-offset: -5px;
+	}
+
+	@media (hover: hover) {
+		.stage:hover {
+			background: var(--color-surface-raised);
+		}
 	}
 
 	.stage-name {
-		font-size: 1.05rem;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.grid ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+	}
+
+	/* Rows scroll sideways; cut-off cards show that there is more */
+	.strip ul {
+		overflow-x: auto;
+	}
+
+	.strip li {
+		flex: 0 0 11.5rem;
+	}
+
+	@media (max-width: 899px) {
+		.list ul {
+			overflow-x: auto;
+		}
+
+		.list li {
+			flex: 0 0 11.5rem;
+		}
+	}
+
+	@media (min-width: 900px) {
+		.list ul {
+			flex-direction: column;
+			max-height: var(--stages-max-height, none);
+			overflow-y: auto;
+		}
+
+		.strip {
+			display: flex;
+			align-items: center;
+			gap: var(--space-4);
+		}
+
+		.strip h2 {
+			margin: 0;
+		}
 	}
 
 	.done-message {
-		margin: 0 0 1rem;
-		padding: 0.75rem 1rem;
-		background: #e3f4ea;
-		border-left: 4px solid var(--color-accent);
-		font-size: 1.2rem;
+		margin: 0;
+		padding: var(--space-3) var(--space-4);
+		border-left: 4px solid var(--color-accent-text);
+		border-radius: var(--radius-s);
+		background: var(--color-accent-soft);
+		color: var(--color-on-accent-soft);
+		font-size: var(--text-l);
 	}
 
 	.status-form {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 0.75rem;
-		margin-bottom: 1rem;
-		padding-bottom: 1rem;
-		border-bottom: 1px solid #ddd;
+		flex-direction: column;
+		gap: var(--space-1);
 	}
 
 	.status-label {
-		font-size: 1.05rem;
+		color: var(--color-text-secondary);
+		font-size: var(--text-s);
 	}
 
 	.status-buttons {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem;
+		gap: var(--space-2);
+	}
+
+	.status-button {
+		padding: 0 var(--space-3);
 	}
 
 	/* Pressed state uses the status colour; the text always names the status */
 	.status-button[aria-pressed='true'] {
-		border-width: 2px;
-		font-weight: bold;
+		box-shadow: inset 0 0 0 1px currentColor;
+		font-weight: 600;
 	}
 
 	.status-button.status-offen[aria-pressed='true'] {
-		background: #ededed;
-		border-color: #555;
-		color: #222;
+		border-color: var(--status-offen-text);
+		background: var(--status-offen-bg);
+		color: var(--status-offen-text);
 	}
 
 	.status-button.status-am-ueben[aria-pressed='true'] {
-		background: #fff3cd;
-		border-color: #c28a00;
-		color: #5c4200;
+		border-color: var(--status-ueben-text);
+		background: var(--status-ueben-bg);
+		color: var(--status-ueben-text);
 	}
 
 	.status-button.status-kann-ich[aria-pressed='true'] {
-		background: #e3f4ea;
-		border-color: var(--color-accent);
-		color: #0a5732;
+		border-color: var(--status-kann-text);
+		background: var(--status-kann-bg);
+		color: var(--status-kann-text);
 	}
 
 	.saving {
-		color: #555;
+		color: var(--color-text-secondary);
+		font-size: var(--text-s);
 	}
 
 	.status-error {
-		flex-basis: 100%;
 		margin: 0;
-		color: #b00020;
+		color: var(--color-error);
 	}
 
-	button {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-height: 44px;
-		padding: 0 1rem;
-		border: 1px solid #999;
-		background: #fff;
-		/* Safari on iPad defaults to white text for submit buttons (white on white) */
-		color: var(--color-text);
-		font: inherit;
-		font-size: 1.05rem;
-		cursor: pointer;
-		-webkit-tap-highlight-color: transparent;
+	/* Roll and keyboard form one object */
+	.instrument {
+		border-radius: var(--radius-m);
+		overflow: hidden;
+		box-shadow: var(--shadow-2);
 	}
 
-	button:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
+	.keyboard-area {
+		scroll-margin-bottom: var(--wait-space, var(--space-4));
 	}
 
-	button:focus-visible,
-	.edit-link:focus-visible {
-		outline: 3px solid var(--color-text);
-		outline-offset: 3px;
-	}
-
-	.sound-status {
+	.legend-row {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.5rem;
+		justify-content: space-between;
+		gap: 0 var(--space-4);
 		/* Always takes up one line, so nothing moves when the message disappears */
 		min-height: 1.5rem;
-		margin: 0 0 0.5rem;
-		color: #555;
+		margin-top: var(--space-2);
+		color: var(--color-text-secondary);
+		font-size: var(--text-s);
+	}
+
+	.legend,
+	.sound-status {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin: 0;
+	}
+
+	/* Only useful with a real keyboard, so hidden on touch devices */
+	.shortcut {
+		display: none;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.shortcut {
+			display: inline;
+		}
+	}
+
+	.swatch {
+		display: inline-block;
+		width: 1.25rem;
+		height: 0.625rem;
+		border-radius: 3px;
+	}
+
+	.swatch.right {
+		background: var(--hand-right);
+	}
+
+	.swatch.left {
+		margin-left: var(--space-2);
+		background: var(--hand-left);
 	}
 
 	.spinner {
 		width: 1rem;
 		height: 1rem;
-		border: 2px solid #bbb;
-		border-top-color: var(--color-accent);
+		border: 2px solid var(--color-control-line);
+		border-top-color: var(--color-accent-text);
 		border-radius: 50%;
 		animation: spin 0.9s linear infinite;
 	}
@@ -816,41 +940,14 @@
 		}
 	}
 
-	.keyboard-area {
-		scroll-margin-bottom: 1rem;
-	}
-
-	.legend {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.4rem;
-		margin-top: 0.75rem;
-		color: #444;
-	}
-
-	.swatch {
-		display: inline-block;
-		width: 1rem;
-		height: 1rem;
-		margin-left: 0.6rem;
-		border: 1px solid rgb(0 0 0 / 0.3);
-	}
-
-	.swatch.right {
-		background: var(--hand-right);
-	}
-
-	.swatch.left {
-		background: var(--hand-left);
-	}
-
 	.hint {
-		margin: 0.25rem 0 0;
-		color: #555;
+		max-width: 75ch;
+		margin: 0;
+		color: var(--color-text-secondary);
+		font-size: var(--text-s);
 	}
 
 	.empty {
-		color: #555;
+		color: var(--color-text-secondary);
 	}
 </style>

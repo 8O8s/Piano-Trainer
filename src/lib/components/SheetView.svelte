@@ -207,11 +207,13 @@
 </div>
 
 <style>
+	/* A light sheet in both worlds: dark notes on paper are easiest to read */
 	.sheet {
+		--paper: #fffdf7;
+		--ink: #1d1b16;
+		--ink-soft: #5f594c;
 		position: relative;
-		background: #fffffa;
-		border: 1px solid #ccc;
-		border-radius: 6px 6px 0 0;
+		background: var(--paper);
 		overflow: hidden;
 	}
 
@@ -221,7 +223,7 @@
 	}
 
 	.viewport:focus-visible {
-		outline: 3px solid var(--color-text);
+		outline-color: #0b7d45;
 		outline-offset: -3px;
 	}
 
@@ -233,62 +235,62 @@
 		position: absolute;
 		top: 0;
 		left: 0;
-		background: #fffffa;
+		background: var(--paper);
 		pointer-events: none;
 	}
 
 	.clef path {
 		fill: none;
-		stroke: #222;
+		stroke: var(--ink);
 		stroke-width: 2.6;
 		stroke-linecap: round;
 	}
 
 	.clef circle {
-		fill: #222;
+		fill: var(--ink);
 	}
 
 	.staff {
-		stroke: #888;
+		stroke: #8f887a;
 	}
 
 	.bar {
-		stroke: #444;
+		stroke: var(--ink-soft);
 		stroke-width: 1.5;
 	}
 
 	.bar-number {
-		fill: #555;
+		fill: var(--ink-soft);
 		font-size: 0.8rem;
 	}
 
 	.ledger {
-		stroke: #555;
+		stroke: var(--ink-soft);
 		stroke-width: 1.2;
 	}
 
 	.head {
-		fill: #222;
+		fill: var(--ink);
 	}
 
 	.sharp {
 		fill: none;
-		stroke: #222;
+		stroke: var(--ink);
 		stroke-width: 1.6;
 	}
 
 	/* Sounding notes take the colour of the hand, like the keys on the keyboard */
 	.right {
-		--hand-color: var(--hand-right);
+		--hand-color: var(--hand-right-key);
 	}
 
 	.left {
-		--hand-color: var(--hand-left);
+		--hand-color: var(--hand-left-key);
 	}
 
 	.sounding .head {
 		fill: var(--hand-color);
-		stroke: #000;
+		stroke: var(--ink);
 		stroke-width: 1.5;
 	}
 
@@ -305,8 +307,9 @@
 		opacity: 0.25;
 	}
 
+	/* Same green as on the piano roll, but dark enough for paper */
 	.playhead {
-		stroke: #b00020;
+		stroke: #0b7d45;
 		stroke-width: 2;
 	}
 </style>

@@ -45,7 +45,8 @@
 		position: sticky;
 		top: 0;
 		z-index: 10;
-		background: var(--color-cream);
+		background: var(--color-bg);
+		border-bottom: 1px solid var(--color-line);
 		/* Keep content clear of the iPad status bar / rounded corners */
 		padding-top: env(safe-area-inset-top);
 	}
@@ -54,33 +55,35 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: var(--space-4);
 		max-width: var(--content-width);
 		margin: 0 auto;
-		padding: 0.75rem max(1.5rem, env(safe-area-inset-right)) 0.75rem
-			max(1.5rem, env(safe-area-inset-left));
+		padding: var(--space-2) max(var(--space-5), env(safe-area-inset-right)) var(--space-2)
+			max(var(--space-5), env(safe-area-inset-left));
 	}
 
 	.brand {
 		display: flex;
 		align-items: center;
-		gap: 0.75rem;
+		gap: var(--space-3);
 		min-height: 44px;
+		border-radius: var(--radius-s);
 		color: var(--color-text);
+		font-family: var(--font-title);
+		font-size: var(--text-xl);
 		text-decoration: none;
-		font-size: clamp(1.5rem, 3.5vw, 2.25rem);
 		white-space: nowrap;
 	}
 
 	.brand img {
-		width: clamp(48px, 6vw, 64px);
+		width: 44px;
 		height: auto;
 		flex-shrink: 0;
 	}
 
 	ul {
 		display: flex;
-		gap: clamp(0.75rem, 2.5vw, 1.5rem);
+		gap: var(--space-2);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -89,40 +92,30 @@
 	.nav-link {
 		display: flex;
 		align-items: center;
-		justify-content: center;
 		/* Comfortable touch target for tablets */
 		min-height: 44px;
-		min-width: clamp(7rem, 14vw, 9rem);
-		padding: 0 1.25rem;
-		border-radius: 8px;
-		background: var(--color-surface);
+		padding: 0 var(--space-4);
+		border-radius: var(--radius-pill);
 		color: var(--color-text);
 		text-decoration: none;
-		font-size: 1.125rem;
 		-webkit-tap-highlight-color: transparent;
-		transition: background-color 0.15s;
+		transition: background-color var(--duration-fast) ease-out;
 	}
 
 	.nav-link:active {
-		background: var(--color-surface-strong);
+		background: var(--color-surface-raised);
 	}
 
 	/* Hover styling only on devices with a real pointer (not touch) */
 	@media (hover: hover) {
 		.nav-link:hover {
-			background: var(--color-surface-strong);
+			background: var(--color-surface-raised);
 		}
 	}
 
 	.nav-link[aria-current='page'] {
-		background: var(--color-text);
-		color: var(--color-cream);
-	}
-
-	.brand:focus-visible,
-	.nav-link:focus-visible {
-		outline: 3px solid var(--color-accent);
-		outline-offset: 3px;
+		background: var(--color-selected);
+		color: var(--color-on-selected);
 	}
 
 	/* Narrow portrait tablets / split view: hide wordmark text if space is tight */
@@ -133,10 +126,6 @@
 			height: 1px;
 			overflow: hidden;
 			clip: rect(0 0 0 0);
-		}
-
-		.nav-link {
-			min-width: 0;
 		}
 	}
 </style>

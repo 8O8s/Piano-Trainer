@@ -33,80 +33,93 @@
 
 	/** @param {number} seconds */
 	const y = (seconds) => HEIGHT - seconds * scale;
+
+	// The drawing is stretched, so the corner radius is converted for each direction
+	const CORNER = 4; // px
+	let frameWidth = $state(0);
+	let frameHeight = $state(0);
+	const cornerX = $derived(frameWidth > 0 ? (CORNER * layout.whiteCount) / frameWidth : 0);
+	const cornerY = $derived(frameHeight > 0 ? (CORNER * HEIGHT) / frameHeight : 0);
 </script>
 
-<svg
-	class="roll"
-	viewBox="0 0 {layout.whiteCount} {HEIGHT}"
-	preserveAspectRatio="none"
-	role="img"
-	aria-label={label}
->
-	<!-- Lanes of the black keys, so columns are easy to follow -->
-	{#each layout.keys.filter((k) => k.black) as key (key.midi)}
-		<rect class="lane" x={key.x} y="0" width={key.width} height={HEIGHT} />
-	{/each}
-	{#each layout.keys.filter((k) => !k.black && k.midi % 12 === 0) as key (key.midi)}
-		<line class="octave" x1={key.x} x2={key.x} y1="0" y2={HEIGHT} />
-	{/each}
+<div class="roll-frame" bind:clientWidth={frameWidth} bind:clientHeight={frameHeight}>
+	<svg
+		class="roll"
+		viewBox="0 0 {layout.whiteCount} {HEIGHT}"
+		preserveAspectRatio="none"
+		role="img"
+		aria-label={label}
+	>
+		<!-- Lanes of the black keys, so columns are easy to follow -->
+		{#each layout.keys.filter((k) => k.black) as key (key.midi)}
+			<rect class="lane" x={key.x} y="0" width={key.width} height={HEIGHT} />
+		{/each}
+		{#each layout.keys.filter((k) => !k.black && k.midi % 12 === 0) as key (key.midi)}
+			<line class="octave" x1={key.x} x2={key.x} y1="0" y2={HEIGHT} />
+		{/each}
 
-	{#each notes as note, i (i)}
-		{@const key = keyByMidi.get(note.midi)}
-		{#if key}
-			{@const played = note.time + note.duration <= position}
-			{@const sounding = note.time <= position && position < note.time + note.duration}
-			<rect
-				class="note {note.hand}"
-				class:pale={hand !== 'both' && note.hand !== hand}
-				class:played
-				class:sounding
-				x={key.x + 0.06}
-				y={y(note.time + note.duration)}
-				width={key.width - 0.12}
-				height={Math.max(note.duration * scale, 4)}
-				rx="0.15"
-			/>
+		{#each notes as note, i (i)}
+			{@const key = keyByMidi.get(note.midi)}
+			{#if key}
+				{@const played = note.time + note.duration <= position}
+				{@const sounding = note.time <= position && position < note.time + note.duration}
+				<rect
+					class="note {note.hand}"
+					class:pale={hand !== 'both' && note.hand !== hand}
+					class:played
+					class:sounding
+					x={key.x + 0.06}
+					y={y(note.time + note.duration)}
+					width={key.width - 0.12}
+					height={Math.max(note.duration * scale, 4)}
+					rx={cornerX}
+					ry={cornerY}
+				/>
+			{/if}
+		{/each}
+
+		{#if position > 0}
+			<line class="playhead" x1="0" x2={layout.whiteCount} y1={playheadY} y2={playheadY} />
 		{/if}
-	{/each}
-
+	</svg>
 	{#if position > 0}
-		<line class="playhead" x1="0" x2={layout.whiteCount} y1={playheadY} y2={playheadY} />
+		<span class="playhead-dot" style:bottom="{(1 - playheadY / HEIGHT) * 100}%"></span>
+		<span class="playhead-dot end" style:bottom="{(1 - playheadY / HEIGHT) * 100}%"></span>
 	{/if}
-</svg>
+</div>
 
 <style>
+	/* Same side margin as the keyboard, so every bar stays above its key */
+	.roll-frame {
+		position: relative;
+		padding: 0 var(--instrument-inset);
+		background: var(--roll-bg);
+	}
+
 	.roll {
 		display: block;
 		width: 100%;
-		height: clamp(220px, 38vh, 420px);
-		background: #fbfbf4;
-		border: 1px solid #ccc;
-		border-bottom: none;
-		border-radius: 6px 6px 0 0;
+		height: var(--roll-height, clamp(220px, 38vh, 420px));
 	}
 
 	.lane {
-		fill: #efefe6;
+		fill: var(--roll-lane);
 	}
 
 	.octave {
-		stroke: #d6d6cc;
-		stroke-width: 1;
-		vector-effect: non-scaling-stroke;
-	}
-
-	.note {
-		stroke: rgb(0 0 0 / 0.35);
+		stroke: var(--roll-line);
 		stroke-width: 1;
 		vector-effect: non-scaling-stroke;
 	}
 
 	.right {
 		fill: var(--hand-right);
+		--bright: var(--hand-right-bright);
 	}
 
 	.left {
 		fill: var(--hand-left);
+		--bright: var(--hand-left-bright);
 	}
 
 	.played {
@@ -114,8 +127,10 @@
 	}
 
 	.sounding {
-		stroke: #000;
+		fill: var(--bright);
+		stroke: #fff;
 		stroke-width: 2;
+		vector-effect: non-scaling-stroke;
 	}
 
 	.pale {
@@ -123,12 +138,29 @@
 	}
 
 	.pale.played {
-		opacity: 0.1;
+		opacity: 0.12;
 	}
 
 	.playhead {
-		stroke: #b00020;
+		stroke: var(--color-playhead);
 		stroke-width: 2;
 		vector-effect: non-scaling-stroke;
+	}
+
+	/* Round grip at both ends of the position line; outside the stretched SVG, so it stays round */
+	.playhead-dot {
+		position: absolute;
+		left: 0;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: var(--color-playhead);
+		transform: translateY(50%);
+		pointer-events: none;
+	}
+
+	.playhead-dot.end {
+		left: auto;
+		right: 0;
 	}
 </style>
