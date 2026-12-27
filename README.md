@@ -211,25 +211,25 @@ Beschreibt die Gestaltung und Interaktion.
   *Abweichungen vom Mockup:*
   - *Neue Seite «Song bearbeiten»:* Der Titel wird beim Import aus dem Dateinamen übernommen und stimmt oft nicht. Darum öffnet sich nach dem Import direkt das Formular.
   - *Etappen und Status:* Sie waren im Mockup noch nicht enthalten. Sie zerlegen ein schweres Stück in kleine Schritte und machen den Fortschritt sichtbar (Annahmen in Kap. 2).
-  - *Gestaltete Deckbilder:* Eine MIDI-Datei enthält kein Bild. Darum gestaltet die App aus Titel und Komponist automatisch ein Deckbild, das sich durch ein eigenes ersetzen lässt ([#35](https://github.com/8O8s/Piano-Trainer/issues/35)). Die Screenshots unten zeigen den Stand vor dieser Erweiterung.
+  - *Gestaltete Deckbilder:* Eine MIDI-Datei enthält kein Bild. Darum gestaltet die App aus Titel und Komponist automatisch ein Deckbild, das sich durch ein eigenes ersetzen lässt ([#35](https://github.com/8O8s/Piano-Trainer/issues/35)).
   - *Piano-Roll als Standardansicht:* siehe Designentscheidungen.
-- **User Interface Design:** Links das Mockup aus Übung 10, rechts die fertige App. Übernommen sind Navbar, Serifenschrift, Cremeton, graue Flächen und Grün für die Hauptaktion. Die Screenshots zeigen Beispieldaten.
+- **User Interface Design:** Links das Mockup aus Übung 10, rechts die fertige App. Übernommen sind Navbar, Serifenschrift für Titel, Cremeton und Grün für die Hauptaktion. Statt grauer Flächen gibt es helle Karten mit feinen Linien, und die Übungsseite ist neu dunkel ([#34](https://github.com/8O8s/Piano-Trainer/issues/34)). Die Screenshots zeigen Beispieldaten.
 
   *Startseite:*
 
   | Mockup | Fertige App |
   |---|---|
-  | ![Mockup der Landing Page mit drei Bild-Kacheln und Upload-Feld](docs/03-decide/mockup-landing.png) | ![Startseite mit drei zuletzt geübten Songs, Fortschritt und Upload-Feld](docs/04-prototype/screenshots/startseite.png) |
+  | ![Mockup der Landing Page mit drei Bild-Kacheln und Upload-Feld](docs/03-decide/mockup-landing.png) | ![Startseite mit drei zuletzt geübten Songs, Deckbildern, Etappen-Skala und Upload-Feld](docs/04-prototype/screenshots/startseite.png) |
 
-  Die zuletzt geübten Songs stehen zuoberst, damit man mit einem Klick weiterüben kann. Neu zeigt jede Kachel den Fortschritt.
+  Die zuletzt geübten Songs stehen zuoberst, damit man mit einem Klick weiterüben kann. Neu zeigt jede Kachel ein Deckbild und darunter den Fortschritt als Etappen-Skala: ein Strich pro Etappe, gelernte sind grün und länger.
 
   *Katalog:*
 
   | Mockup | Fertige App |
   |---|---|
-  | ![Mockup des Katalogs mit grünen Üben-Buttons](docs/03-decide/mockup-katalog.png) | ![Katalog mit Fortschrittsbalken und den Buttons Bearbeiten und Üben](docs/04-prototype/screenshots/katalog.png) |
+  | ![Mockup des Katalogs mit grünen Üben-Buttons](docs/03-decide/mockup-katalog.png) | ![Katalog mit Deckbildern, Etappen-Skala und den Buttons Bearbeiten und Üben](docs/04-prototype/screenshots/katalog.png) |
 
-  Die Liste ist geblieben. Dazu kamen der Fortschrittsbalken und der Button «Bearbeiten». Er ist weiss, damit «Üben» die einzige grüne Aktion pro Song bleibt.
+  Die Liste ist geblieben. Dazu kamen das Deckbild, die Etappen-Skala und der Button «Bearbeiten». Er ist weiss, damit «Üben» die einzige grüne Aktion pro Song bleibt.
 
   *Import:*
 
@@ -243,11 +243,11 @@ Beschreibt die Gestaltung und Interaktion.
 
   | Mockup | Fertige App |
   |---|---|
-  | ![Mockup der Songpage mit Notenblatt und Klaviatur](docs/03-decide/mockup-songpage.png) | ![Übungsseite mit Etappen, Steuerung, Notenansicht und Klaviatur](docs/04-prototype/screenshots/uebungsseite-noten.png) |
+  | ![Mockup der Songpage mit Notenblatt und Klaviatur](docs/03-decide/mockup-songpage.png) | ![Dunkle Übungsseite mit Etappen, Steuerleiste, Notenansicht, Klaviatur, Warte-Modus und Status](docs/04-prototype/screenshots/uebungsseite-noten.png) |
 
-  Noten oben und Klaviatur unten entsprechen dem Mockup und der Situation am Klavier. Neu sind die Etappen und die Steuerung. Als Standard ist statt der Noten die Piano-Roll eingestellt:
+  Noten oben und Klaviatur unten entsprechen dem Mockup und der Situation am Klavier. Neu sind die Etappen, die Steuerleiste, der Warte-Modus und der dunkle Grund. Als Standard ist statt der Noten die Piano-Roll eingestellt:
 
-  ![Übungsseite mit Piano-Roll über der Klaviatur](docs/04-prototype/screenshots/uebungsseite-piano-roll.png)
+  ![Dunkle Übungsseite mit farbigen Balken der Piano-Roll über der Klaviatur](docs/04-prototype/screenshots/uebungsseite-piano-roll.png)
 
   *Song bearbeiten (nicht im Mockup):*
 
@@ -255,8 +255,28 @@ Beschreibt die Gestaltung und Interaktion.
 
   Nach dem Import bestätigt eine Meldung den Erfolg, und die Angaben lassen sich sofort prüfen. «Song löschen» steht abgesetzt und rot umrandet am Schluss.
 - **Designentscheidungen:**
+  - **Zwei Welten, ein System:** Startseite, Katalog, Import und Bearbeiten sind hell wie Notenpapier, mit viel Weissraum, feinen Linien und einer kleinen, selbst gezeichneten Notenzeile. Die Übungsseite ist eine dunkle «Bühne», auf der Noten und Klaviatur im Mittelpunkt stehen. Schriften, Abstände und die grüne Akzentfarbe sind überall gleich.
+  - **Aufbau der Übungsseite:** Vor der Umsetzung habe ich drei lauffähige Varianten verglichen. Farben und Funktionen waren gleich, nur der Aufbau war verschieden. Kriterien waren der Platz für die Noten, der Weg zur nächsten Etappe und was ohne Scrollen sichtbar ist.
+
+    | | Cockpit (gewählt) | Konzert | Pult |
+    |---|---|---|---|
+    | Entwurf | ![Variante Cockpit: Etappen links, Steuerleiste über der Piano-Roll](docs/04-prototype/varianten/cockpit.png) | ![Variante Konzert: Etappen und Status oben, Steuerleiste unter der Klaviatur](docs/04-prototype/varianten/konzert.png) | ![Variante Pult: Steuerung als Spalte rechts](docs/04-prototype/varianten/pult.png) |
+    | Höhe der Piano-Roll (1280 × 800 px) | 320 px | 248 px | 420 px |
+    | Etappen | Links immer sichtbar | Oben, seitlich scrollen | Unter der Klaviatur, nach unten scrollen |
+    | Nachteil | Status und Warte-Modus liegen unter dem Bildrand | Niedrigste Piano-Roll | Schmalste Tasten, am meisten Scrollen |
+
+    *Entscheid:* «Cockpit». Die Etappen bleiben beim Üben im Blick, und die Piano-Roll hat mehr Platz als im «Konzert».
+  - **«Abspielen» am auffälligsten:** Es ist der einzige gefüllte grüne Knopf der Steuerleiste. Seltene Einstellungen wie Ansicht, Ton und Lautstärke stehen kleiner in einer eigenen Gruppe darunter.
+  - **Milchglas nur an der Steuerleiste:** Hinter oder über Noten, Piano-Roll und Klaviatur gibt es keinen Glas-Effekt, damit sie gut lesbar bleiben. Ohne Unterstützung im Browser oder bei «Transparenz reduzieren» ist die Leiste deckend.
+  - **Klaviatur wie am echten Klavier:** Weisse und schwarze Tasten liegen auf einer hellen Fläche, damit sich die schwarzen vom dunklen Grund abheben.
+  - **Lesbarkeit und Bewegung:** Der Textkontrast beträgt auf allen Seiten mindestens 4.7:1 (gemessen in Chrome, ohne gesperrte Knöpfe), und der Tastaturfokus ist überall sichtbar. Wird eine Etappe oder ein Song geschafft, gibt es eine kurze Animation. Bei «Bewegung reduzieren» entfällt sie.
+  - **Inspiration:** Vor der Überarbeitung habe ich vier Beispiele auf Inspora ausgewählt. Übernommen ist nur die Grundidee, keine Designs, Bilder, Logos oder Code.
+    - [QED landing page](https://www.inspora.design/posts/qed-landing-page): cremefarbener Grund, viel Weissraum und feine Linien für die hellen Seiten
+    - [Dense AI agent dashboard](https://www.inspora.design/posts/dense-ai-agent-dashboard): dunkler Grund, farbige Balken und klare Positionslinie für die Übungsseite
+    - [Artistic daily timer](https://www.inspora.design/posts/artistic-daily-timer): Bildfläche mit Skala darunter für die Song-Kacheln
+    - [Glassmorphic menus](https://www.inspora.design/posts/glassmorphic-menus): dezentes Milchglas für die Steuerleiste
   - **Üben in Etappen à 4 Takten:** Der Song wird beim Import automatisch aufgeteilt. Setzt man eine Etappe auf «kann ich», wählt die App die nächste offene aus. So ist ohne Lehrperson klar, wie es weitergeht.
-  - **Status nicht nur über die Farbe:** «offen», «am Üben» und «kann ich» haben je eine Farbe, ein Symbol und einen Text. Sie sind damit auch bei einer Farbsehschwäche unterscheidbar.
+  - **Status nicht nur über die Farbe:** «offen», «am Üben» und «kann ich» haben je eine Farbe, ein Symbol und einen Text. Sie sind damit auch bei einer Farbsehschwäche unterscheidbar. Aus dem gleichen Grund haben die Balken der linken Hand zusätzlich eine dunkle Linie.
   - **Rückmeldung bei jeder Aktion:** Während Import, Speichern und Löschen zeigt der Button den Vorgang an (z. B. «Wird importiert …») und ist gesperrt. Danach folgt eine Erfolgsmeldung oder eine verständliche Fehlermeldung. Eingaben im Formular bleiben bei Fehlern erhalten.
   - **Fehler vermeiden:** Eine falsche Datei wird sofort beim Auswählen gemeldet. Vor dem Löschen fragt die App nach: «Diesen Song wirklich löschen? Der Lernfortschritt geht verloren.»
   - **Hinweise statt leerer Seiten:** Ohne Songs zeigen Startseite und Katalog, wie man beginnt, mit einem Link zum nächsten Schritt.
@@ -271,7 +291,8 @@ Fasst die technische Realisierung zusammen.
 - **Vorgehen bei der Implementierung:** Grundgerüst mit `npx sv create`, danach `AGENTS.md` mit Projektkontext und Arbeitsregeln angelegt. Die Anforderungen wurden in 8 GitHub-Issues mit Akzeptanzkriterien aufgeteilt (Layout → Katalog → Deployment → Import → Bearbeiten/Löschen → Übungsseite → Etappen-Status → Startseite) und der Reihe nach umgesetzt. Jedes Issue: eigener Branch, Plan vorab freigeben, Umsetzung in kleinen Commits, Selbstprüfung (Build, Akzeptanzkriterien), Pull Request mit Testanleitung, Prüfung und Merge durch mich. Dieser Ablauf ist als Agent-Skill `issue-umsetzen` festgehalten (`.agents/skills/issue-umsetzen/SKILL.md`). Das Deployment wurde früh eingerichtet (Issue #3), jeder Merge auf `main` wird automatisch auf Netlify veröffentlicht. Für Details zum KI-Einsatz siehe Kap. 6.
 - **Struktur & Komponenten:**
   - Routen: `/` (Startseite «Weiter lernen» + Import), `/katalog` (alle Songs mit Fortschritt), `/import` (MIDI-Import), `/songs/[id]` (Übungsseite), `/songs/[id]/bearbeiten` (Bearbeiten/Löschen), `/songs/[id]/cover` (liefert das Deckbild), eigene deutsche Fehlerseite (`+error.svelte`).
-  - Komponenten (`src/lib/components/`): `Navbar`, `MidiImportForm` (Dateiauswahl und Drag & Drop, auf Startseite und Import-Seite verwendet), `SongCard`, `SongCover` (eigenes oder gestaltetes Deckbild), `CoverField` (Bild wählen), `ProgressBar`, `StageStatus`, `PracticeControls` (Steuerung der Übungsseite), `WaitPanel` (Warte-Modus und Klavier verbinden), `PianoRoll`, `SheetView` (Notenansicht), `Keyboard`.
+  - Komponenten (`src/lib/components/`): `Navbar`, `MidiImportForm` (Dateiauswahl und Drag & Drop, auf Startseite und Import-Seite verwendet), `SongCard`, `SongCover` (eigenes oder gestaltetes Deckbild), `CoverField` (Bild wählen), `ProgressBar` (Etappen-Skala), `StaffOrnament` (gezeichnete Notenzeile), `StageStatus`, `PracticeControls` (Steuerung der Übungsseite), `WaitPanel` (Warte-Modus und Klavier verbinden), `PianoRoll`, `SheetView` (Notenansicht), `Keyboard`.
+  - Gestaltung (`src/lib/styles/`): `tokens.css` legt Farben, Schriften, Abstände, Radien, Schatten und Animationszeiten als CSS-Variablen fest, für die hellen Seiten und die dunkle «Bühne». `base.css` enthält gemeinsame Stile wie Knöpfe, Meldungen und Tastaturfokus.
   - Server-Code (`src/lib/server/`): `db.js` (alle Datenbankzugriffe), `midi.js` (MIDI einlesen, Etappen bilden), `validation.js` (Formularprüfung). Gemeinsame Hilfsfunktionen für Browser und Server in `src/lib/music.js`, Ton in `src/lib/audio.js`, Laden der Klaviertöne in `src/lib/piano-samples.js`. Warte-Modus in `src/lib/wait-mode.js` (reine Vergleichslogik mit Tests) und `src/lib/midi-input.js` (Verbindung zum Klavier).
 - **Daten & Schnittstellen:**
   - Eine Collection `songs` in der Datenbank `piano-trainer`. Ein Dokument enthält Titel, Komponist/Interpret, Quelle, Lizenz, `createdAt`, `updatedAt`, `lastPracticedAt`, die Noten (`notes`: Tonhöhe, Startzeit, Dauer, Anschlagstärke, Spur, Takt) und die Etappen (`stages`: Nummer, Start- und Endtakt, Status `offen` / `am-ueben` / `kann-ich`). Fortschritt und Lernstand stehen damit direkt im Song.
@@ -484,6 +505,8 @@ _[Nutzen, Grenzen, Risiken/Qualitätssicherung; konkret statt allgemein, inkl. F
   |---|---|---|
   | _[MIDI-Datei, z. B. Liszt – Liebestraum Nr. 3]_ | _[Link]_ | _[z. B. Public Domain / CC BY]_ |
   | Klaviertöne: Salamander Grand Piano (Yamaha C5) von Alexander Holm, 30 MP3-Dateien in [static/samples/piano/](static/samples/piano/) | [Original](https://archive.org/details/SalamanderGrandPianoV3), [verwendete Auswahl von Tone.js](https://github.com/Tonejs/audio/tree/master/salamander) | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Dateien unverändert; die App mischt sie beim Abspielen auf Mono, kürzt sie, gleicht die Lautstärke an und rechnet sie auf Zwischentöne um. |
+  | Gestaltung: vier Beispiele auf Inspora ([QED landing page](https://www.inspora.design/posts/qed-landing-page), [Dense AI agent dashboard](https://www.inspora.design/posts/dense-ai-agent-dashboard), [Artistic daily timer](https://www.inspora.design/posts/artistic-daily-timer), [Glassmorphic menus](https://www.inspora.design/posts/glassmorphic-menus)) | [Inspora](https://www.inspora.design/) | Nur als Inspiration verwendet (Kap. 3.4.1). Keine Designs, Bilder, Logos oder Code übernommen. |
+  | Design-Skills für den KI-Agenten (`variant`, `better-*`) von Jakub Krehel | [jakubkrehel/skills](https://github.com/jakubkrehel/skills) | MIT. Nur als Anleitung beim Gestalten und Prüfen verwendet, die Dateien sind nicht im Repository. |
   | _[Bibliothek, z. B. MIDI-Parser]_ | _[npm-/GitHub-Link]_ | _[z. B. MIT]_ |
   | _[Bilder der Song-Kacheln, Icons, Schriften]_ | _[Link]_ | _[Lizenz]_ |
 

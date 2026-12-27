@@ -26,7 +26,7 @@
 </svelte:head>
 
 {#if imported}
-	<p class="notice success" role="status">Song importiert</p>
+	<p class="notice" role="status">Song importiert</p>
 {:else if form?.message}
 	<p class="notice error" role="alert">{form.message}</p>
 {/if}
@@ -132,10 +132,10 @@
 	</div>
 
 	<div class="actions">
-		<button class="primary" type="submit" disabled={saving || deleting || preparingCover}>
+		<button class="button primary" type="submit" disabled={saving || deleting || preparingCover}>
 			{saving ? 'Wird gespeichert …' : 'Speichern'}
 		</button>
-		<a class="secondary" href="/katalog">Zum Katalog</a>
+		<a class="button" href="/katalog">Zum Katalog</a>
 	</div>
 </form>
 
@@ -155,30 +155,15 @@
 		};
 	}}
 >
-	<button class="danger" type="submit" disabled={saving || deleting}>
+	<button class="button danger" type="submit" disabled={saving || deleting}>
 		{deleting ? 'Wird gelöscht …' : 'Song löschen'}
 	</button>
 </form>
 
 <style>
-	.notice {
-		padding: 0.75rem 1rem;
-		font-size: 1.125rem;
-	}
-
-	.success {
-		background: #e3f4ea;
-		border-left: 4px solid var(--color-accent);
-	}
-
-	.error {
-		background: #fdecee;
-		border-left: 4px solid #b00020;
-	}
-
 	.meta {
-		margin-top: -0.5rem;
-		color: #555;
+		margin: calc(-1 * var(--space-3)) 0 var(--space-5);
+		color: var(--color-text-secondary);
 	}
 
 	form {
@@ -188,91 +173,69 @@
 	.field {
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
-		margin-bottom: 1.25rem;
+		gap: var(--space-1);
+		margin-bottom: var(--space-5);
 	}
 
 	label {
-		font-size: 1.05rem;
+		font-weight: 600;
 	}
 
 	input {
 		min-height: 44px;
-		padding: 0.5rem 0.75rem;
-		border: 1px solid #888;
-		border-radius: 4px;
-		/* 16px+ prevents iOS from zooming into the field */
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--color-control-line);
+		border-radius: var(--radius-s);
+		background: var(--color-surface);
+		color: var(--color-text);
+		/* 16px prevents iOS from zooming into the field */
 		font: inherit;
-		font-size: 1.05rem;
+		font-size: var(--text-m);
 	}
 
 	input:focus-visible {
-		outline: 3px solid var(--color-accent);
+		outline-color: var(--color-accent);
 		outline-offset: 1px;
 	}
 
 	input[aria-invalid='true'] {
-		border-color: #b00020;
-		border-width: 2px;
+		border-color: var(--color-error);
+		box-shadow: inset 0 0 0 1px var(--color-error);
+	}
+
+	input[aria-invalid='true']:focus-visible {
+		outline-color: var(--color-error);
 	}
 
 	.field-error {
 		margin: 0;
-		color: #b00020;
+		color: var(--color-error);
 	}
 
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 1rem;
+		gap: var(--space-3);
 	}
 
-	button,
-	.secondary {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-height: 44px;
-		padding: 0 1.25rem;
-		border: none;
-		font: inherit;
-		font-size: 1.125rem;
-		text-decoration: none;
-		cursor: pointer;
-		-webkit-tap-highlight-color: transparent;
+	.button {
+		padding: 0 var(--space-5);
 	}
 
-	.primary {
-		background: var(--color-accent);
-		color: #fff;
-	}
-
-	.secondary {
-		background: var(--color-surface);
-		color: var(--color-text);
-	}
-
-	.danger-zone {
-		margin-top: 2.5rem;
-		padding-top: 1.5rem;
-		border-top: 1px solid #ddd;
-	}
-
-	.danger {
-		background: #fff;
-		color: #b00020;
-		border: 2px solid #b00020;
-	}
-
-	button:disabled {
-		opacity: 0.6;
+	.button:disabled {
 		cursor: progress;
 	}
 
-	button:focus-visible,
-	.secondary:focus-visible {
-		outline: 3px solid var(--color-text);
-		outline-offset: 3px;
+	.danger-zone {
+		margin-top: var(--space-7);
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--color-line);
+	}
+
+	/* Outline only: deleting must not compete with saving */
+	.danger {
+		border-color: var(--color-error);
+		color: var(--color-error);
 	}
 </style>

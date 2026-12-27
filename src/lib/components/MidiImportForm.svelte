@@ -132,7 +132,7 @@
 		<p id="import-error" class="error" role="alert">{error}</p>
 	{/if}
 
-	<button type="submit" disabled={submitting}>
+	<button type="submit" class="button primary" disabled={submitting}>
 		{#if submitting}
 			<span class="spinner" aria-hidden="true"></span>
 			Wird importiert …
@@ -162,7 +162,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 1rem;
+		gap: var(--space-4);
 	}
 
 	.dropzone {
@@ -170,85 +170,85 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 0.75rem;
+		gap: var(--space-3);
 		width: 100%;
-		min-height: 10rem;
-		padding: 1.5rem;
-		background: #f2f2f2;
-		border: 2px dashed transparent;
-		border-radius: 16px;
+		min-height: 11rem;
+		padding: var(--space-5);
+		border: 2px dashed var(--color-control-line);
+		border-radius: var(--radius-m);
+		background: var(--color-surface);
 		cursor: pointer;
 		text-align: center;
 		-webkit-tap-highlight-color: transparent;
+		transition:
+			border-color var(--duration-fast) ease-out,
+			background-color var(--duration-fast) ease-out;
 	}
 
-	.dropzone:focus-within {
-		border-color: var(--color-text);
+	@media (hover: hover) {
+		.dropzone:hover {
+			border-color: var(--color-text);
+		}
+	}
+
+	.dropzone:has(input:focus-visible) {
+		outline: 3px solid var(--color-focus);
+		outline-offset: 3px;
 	}
 
 	.dropzone.has-error {
-		border-color: #b00020;
+		border-color: var(--color-error);
 	}
 
 	/* Visible change while a file is dragged over the field */
 	.dropzone.dragging {
+		border-style: solid;
 		border-color: var(--color-accent);
-		background: #e3f4ea;
-	}
-
-	.dropzone.dragging svg {
-		stroke: var(--color-accent);
-	}
-
-	.formats {
-		margin: 0;
-		font-size: 1.125rem;
-		text-align: center;
-	}
-
-	details {
-		width: 100%;
-		max-width: 40rem;
-	}
-
-	summary {
-		padding: 0.625rem 0; /* touch target of at least 44px */
-		font-size: 1.125rem;
-		cursor: pointer;
-	}
-
-	summary:focus-visible {
-		outline: 3px solid var(--color-text);
-		outline-offset: 3px;
-	}
-
-	details p {
-		margin: 0.5rem 0 0;
-		line-height: 1.5;
-	}
-
-	details a {
-		color: var(--color-text);
-	}
-
-	.hint {
-		margin: 0;
-		color: #555;
+		background: var(--color-accent-soft);
 	}
 
 	svg {
 		width: 3rem;
 		height: 3rem;
 		fill: none;
-		stroke: var(--color-text);
-		stroke-width: 2;
+		stroke: var(--color-accent-text);
+		stroke-width: 1.5;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
 
 	.dropzone-text {
-		font-size: 1.125rem;
+		font-size: var(--text-l);
 		overflow-wrap: anywhere;
+	}
+
+	.formats,
+	.hint {
+		margin: 0;
+		color: var(--color-text-secondary);
+		text-align: center;
+	}
+
+	details {
+		width: 100%;
+		max-width: 40rem;
+		border-top: 1px solid var(--color-line);
+	}
+
+	summary {
+		padding: 0.625rem 0; /* touch target of at least 44px */
+		border-radius: var(--radius-s);
+		cursor: pointer;
+	}
+
+	details p {
+		margin: 0 0 var(--space-3);
+		color: var(--color-text-secondary);
+		text-wrap: pretty;
+	}
+
+	details a {
+		color: var(--color-accent-text);
 	}
 
 	/* Visually hidden but still focusable and usable by screen readers */
@@ -260,28 +260,12 @@
 		overflow: hidden;
 	}
 
-	button {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.5rem;
-		min-height: 44px;
-		padding: 0 1.5rem;
-		border: none;
-		background: var(--color-accent);
-		color: #fff;
-		font: inherit;
-		font-size: 1.125rem;
-		cursor: pointer;
+	.button {
+		min-width: 10rem;
 	}
 
-	button:disabled {
-		opacity: 0.7;
+	.button:disabled {
 		cursor: progress;
-	}
-
-	button:focus-visible {
-		outline: 3px solid var(--color-text);
-		outline-offset: 3px;
 	}
 
 	.spinner {
@@ -309,6 +293,6 @@
 		margin: 0;
 		max-width: 100%;
 		overflow-wrap: anywhere;
-		color: #b00020;
+		color: var(--color-error);
 	}
 </style>

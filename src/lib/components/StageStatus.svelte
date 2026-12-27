@@ -22,25 +22,25 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.3rem;
-		padding: 0.05rem 0.45rem;
-		border: 1px solid var(--status-offen-border, #8a8a8a);
-		border-radius: 3px;
-		background: var(--status-offen-bg, #ededed);
-		color: var(--status-offen-text, #333);
-		font-size: 0.9rem;
+		padding: 0.05rem 0.5rem;
+		border: 1px solid var(--status-offen-line);
+		border-radius: var(--radius-pill);
+		background: var(--status-offen-bg);
+		color: var(--status-offen-text);
+		font-size: var(--text-s);
 		white-space: nowrap;
 	}
 
 	.status-am-ueben {
-		border-color: var(--status-ueben-border, #c28a00);
-		background: var(--status-ueben-bg, #fff3cd);
-		color: var(--status-ueben-text, #5c4200);
+		border-color: var(--status-ueben-line);
+		background: var(--status-ueben-bg);
+		color: var(--status-ueben-text);
 	}
 
 	.status-kann-ich {
-		border-color: var(--status-kann-border, #0b7d45);
-		background: var(--status-kann-bg, #e3f4ea);
-		color: var(--status-kann-text, #0a5732);
+		border-color: var(--status-kann-line);
+		background: var(--status-kann-bg);
+		color: var(--status-kann-text);
 	}
 
 	.icon {

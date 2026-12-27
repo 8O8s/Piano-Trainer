@@ -1,0 +1,161 @@
+/*
+ * Design tokens: one system, two worlds.
+ * «Notenpapier» (light) is the default; «Bühne» (dark) applies inside .world-stage.
+ * Components only use these variables, so both worlds stay in step.
+ */
+:root {
+	/* Fonts: serif for titles, system font for everything one operates or reads */
+	--font-title: Georgia, 'Times New Roman', Times, serif;
+	--font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--text-s: 0.875rem;
+	--text-m: 1rem;
+	--text-l: 1.125rem;
+	--text-xl: 1.375rem;
+	--text-2xl: clamp(1.625rem, 3vw, 2.125rem);
+
+	/* Spacing */
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.5rem;
+	--space-6: 2rem;
+	--space-7: 3rem;
+
+	/* Radii */
+	--radius-s: 6px;
+	--radius-m: 12px;
+	--radius-pill: 999px;
+
+	/* Motion */
+	--duration-fast: 150ms;
+	--duration-base: 250ms;
+	--ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+	--content-width: 1100px;
+	--navbar-height: 3.8125rem;
+
+	/* Notenpapier */
+	--color-bg: #f7f4ea;
+	--color-surface: #fffdf7;
+	--color-surface-raised: #efeadc;
+	--color-text: #1d1b16;
+	--color-text-secondary: #5f594c;
+	--color-line: #d9d3c3; /* decorative lines only */
+	--color-control-line: #8a8270; /* edges of controls, at least 3:1 */
+	--color-accent: #0b7d45; /* filled button */
+	--color-accent-hover: #096a3a;
+	--color-on-accent: #ffffff;
+	--color-accent-text: #0b7d45;
+	--color-accent-soft: #e0f1e6;
+	--color-on-accent-soft: #0a5732;
+	--color-selected: #1d1b16;
+	--color-on-selected: #f7f4ea;
+	--color-error: #b00020;
+	--color-error-soft: #fbe9e7;
+	--color-notice-soft: #fbeec6;
+	--color-on-notice-soft: #5c4200;
+	--color-notice-line: #c28a00;
+	--color-focus: #1d1b16;
+
+	--status-offen-bg: #efeadc;
+	--status-offen-line: #8a8270;
+	--status-offen-text: #3d392f;
+	--status-ueben-bg: #fbeec6;
+	--status-ueben-line: #a87700;
+	--status-ueben-text: #5c4200;
+	--status-kann-bg: #e0f1e6;
+	--status-kann-line: #0b7d45;
+	--status-kann-text: #0a5732;
+
+	--shadow-1: 0 1px 2px rgb(60 50 20 / 0.08), 0 2px 6px rgb(60 50 20 / 0.06);
+	--shadow-2: 0 2px 4px rgb(60 50 20 / 0.08), 0 10px 24px rgb(60 50 20 / 0.12);
+}
+
+.world-stage {
+	color-scheme: dark;
+	--stage-light: #2b2719;
+	--content-width: 1440px;
+
+	--color-bg: #15140f;
+	--color-surface: #211f19;
+	--color-surface-raised: #2e2b23;
+	--color-text: #f5f1e4;
+	--color-text-secondary: #b8b1a0;
+	--color-line: #3a362c;
+	--color-control-line: #7f7867;
+	--color-accent-text: #5fd39a;
+	--color-accent-soft: #12331f;
+	--color-on-accent-soft: #8be0b1;
+	--color-selected: #f5f1e4;
+	--color-on-selected: #1d1b16;
+	--color-error: #ff8f8f;
+	--color-error-soft: #3b1a1a;
+	--color-notice-soft: #3a2e10;
+	--color-on-notice-soft: #ffd778;
+	--color-notice-line: #a67c1d;
+	--color-focus: #f5f1e4;
+
+	--status-offen-bg: #2e2b23;
+	--status-offen-line: #7f7867;
+	--status-offen-text: #d6cfbd;
+	--status-ueben-bg: #3a2e10;
+	--status-ueben-line: #a67c1d;
+	--status-ueben-text: #ffd778;
+	--status-kann-bg: #12331f;
+	--status-kann-line: #2f9a63;
+	--status-kann-text: #8be0b1;
+
+	--shadow-1: 0 0 0 1px rgb(255 255 255 / 0.06);
+	--shadow-2: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 40px rgb(0 0 0 / 0.45);
+
+	/* Hands: bars on the dark roll, and darker tones for the white keys */
+	--hand-right: #5aa2f0;
+	--hand-right-bright: #b9d9ff;
+	--hand-left: #f09a3e;
+	--hand-left-bright: #ffd6a6;
+	--hand-left-mark: #5c3000;
+	--hand-right-key: #2f7fd1;
+	--hand-right-key-pale: #c5dcf2;
+	--hand-left-key: #c96f12;
+	--hand-left-key-pale: #f6dcbf;
+
+	--roll-bg: #1b1a15;
+	--roll-lane: #131209;
+	--roll-line: #35322a;
+	--roll-sounding-line: #ffffff;
+	--color-playhead: #5fd39a;
+
+	/* Sheet view: a light sheet, because dark notes on paper are easiest to read */
+	--sheet-paper: #fffdf7;
+	--sheet-ink: #1d1b16;
+	--sheet-ink-soft: #5f594c;
+	--sheet-staff: #8f887a;
+	--sheet-accent: #0b7d45;
+
+	/* Keyboard on a light bed, so the black keys stand out from the dark stage */
+	--keyboard-bed: #cfc8b6;
+	--key-white: #ffffff;
+	--key-white-shade: #ece8dd;
+	--key-white-edge: #a39b86;
+	--key-line: #6f6858;
+	--key-label: #57524a;
+	--key-black: #1a1a1a;
+	--key-black-shade: #0d0d0d;
+	--key-black-light: #3b3b3b;
+	--key-free: #8a8a8a;
+	--key-right: #0b7d45;
+	--key-wrong: #b00020;
+	--key-on-played: #ffffff;
+	/* Same side margin for roll and keyboard, so bars stay exactly above their keys */
+	--instrument-inset: 10px;
+}
+
+/* Area behind the page, visible while Safari bounces at its ends; same as --color-bg above */
+html {
+	background: #f7f4ea;
+}
+
+html:has(.world-stage) {
+	background: #15140f;
+}

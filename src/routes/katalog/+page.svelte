@@ -51,7 +51,7 @@
 	<p class="notice" role="status">Änderungen gespeichert</p>
 {/if}
 
-<section class="panel">
+<section>
 	{#if data.dbError}
 		<p class="message error" role="alert">
 			Die Datenbank ist im Moment nicht erreichbar. Bitte versuche es später nochmals.
@@ -70,16 +70,16 @@
 							<span class="saved-label">Gerade gespeichert</span>
 						{/if}
 						<span class="song-name">
-							{song.title}{#if song.composer}&nbsp;– {song.composer}{/if}
+							{song.title}{#if song.composer}<span class="composer">&nbsp;– {song.composer}</span>{/if}
 						</span>
 						{#if song.stageCount > 0}
 							<ProgressBar done={song.doneCount} total={song.stageCount} />
 						{/if}
 					</div>
 					<span class="buttons">
-						<a class="edit-button" href="/songs/{song.id}/bearbeiten">Bearbeiten</a>
+						<a class="button edit-button" href="/songs/{song.id}/bearbeiten">Bearbeiten</a>
 						<!-- Preload only on tap: loading the practice page updates lastPracticedAt -->
-						<a class="practice-button" href="/songs/{song.id}" data-sveltekit-preload-data="tap">Üben</a>
+						<a class="button primary practice-button" href="/songs/{song.id}" data-sveltekit-preload-data="tap">Üben</a>
 					</span>
 				</li>
 			{/each}
@@ -88,16 +88,10 @@
 </section>
 
 <style>
-	.panel {
-		background: #f4f4f4;
-		padding: clamp(1rem, 2.5vw, 1.5rem);
-		border-radius: 4px;
-	}
-
 	.song-list {
 		display: flex;
 		flex-direction: column;
-		gap: 1rem;
+		gap: var(--space-3);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -107,83 +101,73 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.75rem 1rem;
-		background: #d9d9d9;
+		gap: var(--space-4);
+		padding: var(--space-3);
+		padding-right: var(--space-4);
+		border: 1px solid var(--color-line);
+		/* 6px of the cover + 12px space around it */
+		border-radius: 18px;
+		background: var(--color-surface);
 	}
 
 	.song-list li.saved {
-		background: #e3f4ea;
-		outline: 3px solid var(--color-accent);
+		border-color: var(--color-accent);
+		background: var(--color-accent-soft);
+		box-shadow: 0 0 0 2px var(--color-accent);
 	}
 
 	.saved-label {
-		color: #0a5732;
-		font-weight: bold;
+		color: var(--color-on-accent-soft);
+		font-size: var(--text-s);
+		font-weight: 600;
 	}
 
 	.thumbnail {
 		flex-shrink: 0;
-		width: 5.5rem;
+		width: 6rem;
 	}
 
 	.song-info {
 		display: flex;
 		flex-direction: column;
-		gap: 0.4rem;
-		/* Fill the space next to the buttons, so the bar width does not depend on the title */
+		gap: var(--space-1);
+		/* Fill the space next to the buttons, so the scale width does not depend on the title */
 		flex: 1;
 		min-width: 0;
-		/* Fits «10 von 25 Etappen», so all bars in the list have the same width */
+		/* Fits «10 von 25 Etappen», so all scales in the list have the same width */
 		--progress-text-width: 8.5rem;
-		--progress-bar-width: 6rem;
+		--progress-bar-width: 8rem;
 		--progress-wrap: wrap;
 	}
 
 	.song-name {
-		font-size: 1.125rem;
+		font-family: var(--font-title);
+		font-size: 1.25rem;
+		line-height: 1.3;
 		overflow-wrap: anywhere;
 	}
 
+	.composer {
+		color: var(--color-text-secondary);
+		font-family: var(--font-ui);
+		font-size: var(--text-m);
+	}
+
 	.notice {
-		/* Stays visible below the sticky navbar (68px) when the page scrolls to the saved song */
+		/* Stays visible below the sticky navbar when the page scrolls to the saved song */
 		position: sticky;
-		top: calc(68px + env(safe-area-inset-top));
+		top: calc(var(--navbar-height) + env(safe-area-inset-top));
 		z-index: 1;
-		padding: 0.75rem 1rem;
-		background: #e3f4ea;
-		border-left: 4px solid var(--color-accent);
-		font-size: 1.125rem;
 	}
 
 	.buttons {
 		display: flex;
 		flex-shrink: 0;
-		gap: 0.75rem;
+		gap: var(--space-3);
 	}
 
-	.edit-button {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-height: 44px;
-		padding: 0 1rem;
-		background: #fff;
-		color: var(--color-text);
-		text-decoration: none;
-		font-size: 1.125rem;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	@media (hover: hover) {
-		.edit-button:hover {
-			background: var(--color-surface);
-		}
-	}
-
-	.edit-button:focus-visible {
-		outline: 3px solid var(--color-text);
-		outline-offset: 3px;
+	.practice-button {
+		min-width: 6rem;
 	}
 
 	/* Narrow portrait / split view: buttons go below the title */
@@ -202,48 +186,16 @@
 		}
 	}
 
-	.practice-button {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		flex-shrink: 0;
-		/* Comfortable touch target for tablets */
-		min-height: 44px;
-		min-width: 6rem;
-		padding: 0 1.25rem;
-		background: var(--color-accent);
-		color: #fff;
-		text-decoration: none;
-		font-size: 1.25rem;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	.practice-button:active {
-		filter: brightness(0.9);
-	}
-
-	@media (hover: hover) {
-		.practice-button:hover {
-			filter: brightness(0.9);
-		}
-	}
-
-	.practice-button:focus-visible,
-	.message a:focus-visible {
-		outline: 3px solid var(--color-text);
-		outline-offset: 3px;
-	}
-
 	.message {
 		margin: 0;
-		font-size: 1.125rem;
+		font-size: var(--text-l);
 	}
 
 	.message a {
-		color: var(--color-text);
+		color: var(--color-accent-text);
 	}
 
 	.error {
-		color: #b00020;
+		color: var(--color-error);
 	}
 </style>
