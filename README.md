@@ -397,31 +397,106 @@ Dokumentiert hier Erweiterungen über den Mindestumfang hinaus. Ordnet jede Erwe
 
 > **Erforderliche Nachweise:** Fügt zu jeder Erweiterung nach Möglichkeit mindestens einen aussagekräftigen Screenshot mit kurzer Erläuterung ein. Falls ein Screenshot nicht sinnvoll möglich ist, begründet dies kurz im Feld «Nachweise» und gebt einen anderen geeigneten Nachweis an. Bei Erweiterungen mit Code sind zusätzlich die relevanten Codestellen zu referenzieren, beispielsweise durch Links auf Dateien und die betreffenden Funktionen oder Zeilenbereiche.
 
-<!-- TODO: Nur Erweiterungen eintragen, die du WIRKLICH umgesetzt hast. Mögliche Kandidaten:
-     4.1 Software: Hände einzeln üben; Tempo-Regler / Loop; Lernetappen mit Fortschritt (falls nicht schon Hauptworkflow);
-         Warte-Modus mit USB-MIDI (Web MIDI API); Fortschrittsstatistik (Chart); Filter/Suche im Katalog; komplexe Validierung des Imports.
-     4.2 Weitere: Konkurrenzanalyse; Nutzwertanalyse (Decide); User Stories mit Akzeptanzkriterien + MoSCoW;
-         SUS-Fragebogen; Skills oder MCP im Agenten-Workflow; Issue-Management mit Projektboard; Tests (Vitest/Playwright). -->
-
 ### 4.1 Software-Erweiterungen
 Hierzu gehören zusätzliche Funktionen und technische Verbesserungen am Prototyp.
 
-#### 4.1.1 [Titel der Erweiterung]
-- **Beschreibung & Nutzen:** _[Was wurde erweitert und welchen Mehrwert bietet es?]_
-- **Abgrenzung zum Mindestumfang:** _[Was geht konkret über die verbindlichen Anforderungen hinaus?]_
-- **Umsetzung:** _[Wie und wo wurde die Erweiterung umgesetzt?]_
-- **Nachweise:** _[Screenshot(s) mit Erläuterung; Referenzen auf die relevanten Codestellen; gegebenenfalls weitere Belege]_
-- **Bezug zur Evaluation:** _[Wurde die Erweiterung aus der Evaluation abgeleitet? Falls ja: auf die betreffende Beobachtung bzw. das Issue verweisen. Andernfalls: «Nein».]_
+*Bezugspunkt für die Abgrenzung:* Der Hauptworkflow (importieren → bearbeiten → in Etappen üben → Etappe als gelernt markieren) war mit den Issues #1 bis #8 vollständig, siehe getestete Version `v1.0-evaluation`. Alle folgenden Erweiterungen kamen erst danach dazu. Die Screenshots zeigen Beispieldaten.
+
+#### 4.1.1 Warte-Modus mit Klavieranschluss
+- **Beschreibung & Nutzen:** Der Song wartet bei jedem Ton oder Akkord, bis man die richtigen Tasten gespielt hat. Gespielt wird auf einem angeschlossenen Klavier oder auf der Klaviatur am Bildschirm. Richtige Tasten erscheinen grün mit ✓, falsche rot mit ✗. Am Schluss steht, wie viele Töne beim ersten Versuch richtig waren. So erhalten Lernende ohne Lehrperson sofort eine Rückmeldung.
+- **Abgrenzung zum Mindestumfang:** Zum Üben genügt es, eine Etappe abzuspielen und mitzulesen. Der Warte-Modus prüft zusätzlich das eigene Spiel und verbindet ein externes Gerät mit dem Browser.
+- **Umsetzung:** Die Vergleichslogik besteht aus reinen Funktionen ohne Browser-Abhängigkeit und ist mit Unit-Tests (Vitest) abgesichert. Töne, die innerhalb von 50 ms beginnen, gelten als Akkord. Das Klavier wird über die Web MIDI API verbunden, auch Aus- und Einstecken wird erkannt. Safari und das iPad unterstützen Web MIDI nicht; dort erklärt ein Hinweis, dass man die Klaviatur antippen kann.
+- **Nachweise:**
+  - *Screenshots:* Links ist vom Akkord A2 + A4 das A2 schon richtig, A4 ist noch verlangt (blau) und G4 war falsch (rot). Rechts die Auswertung am Ende der Etappe.
+
+    | Während des Spielens | Auswertung |
+    |---|---|
+    | ![Warte-Modus mit einer richtigen Taste in Grün und einer falschen in Rot](docs/04-prototype/erweiterungen/warte-modus.png) | ![Auswertung: 26 von 27 Tönen beim ersten Versuch richtig](docs/04-prototype/erweiterungen/warte-modus-auswertung.png) |
+  - *Code:* [`wait-mode.js`](src/lib/wait-mode.js) (`chordsFor`, `pressKey`, `noteCount`), [`midi-input.js`](src/lib/midi-input.js) (`connectPiano`, `readMessage`), [`songs/[id]/+page.svelte`](src/routes/songs/%5Bid%5D/+page.svelte) (`startWaiting`, `evaluateKey`), [`WaitPanel.svelte`](src/lib/components/WaitPanel.svelte)
+  - *Tests:* 14 Unit-Tests in [`wait-mode.test.js`](src/lib/wait-mode.test.js), ausführbar mit `npm run test`. Die Verbindung zum Klavier ist bisher nur mit einem simulierten Gerät getestet, nicht mit einem echten.
+  - *Umsetzung:* Issue [#32](https://github.com/8O8s/Piano-Trainer/issues/32), [PR #51](https://github.com/8O8s/Piano-Trainer/pull/51)
+- **Bezug zur Evaluation:** Nein.
+
+#### 4.1.2 Tempo, Handauswahl und Schleife
+- **Beschreibung & Nutzen:** Eine Etappe lässt sich mit 50, 75 oder 100 % Tempo, nur mit der rechten oder linken Hand und in einer Schleife üben. Die andere Hand ist blass und stumm oder spielt leise mit. Die Leertaste startet und pausiert. So lassen sich schwierige Stellen langsam und in Teilen üben.
+- **Abgrenzung zum Mindestumfang:** In der getesteten Version liess sich eine Etappe nur im Originaltempo, mit beiden Händen und einmal am Stück abspielen.
+- **Umsetzung:** Die Position wird immer in Sekunden des Songs geführt, das Tempo rechnet sie in Echtzeit um. Darum lässt es sich während des Abspielens ändern, und die Tonhöhe bleibt gleich. Hat eine MIDI-Datei genau zwei Spuren mit Noten, ist die im Durchschnitt höhere die rechte Hand. Sonst wird bei C4 geteilt.
+- **Nachweise:**
+  - *Screenshot:* 50 % Tempo, rechte Hand und Schleife sind gewählt. Die linke Hand ist blass und spielt leise mit.
+
+    ![Übungsseite mit 50 % Tempo, rechter Hand und eingeschalteter Schleife](docs/04-prototype/erweiterungen/tempo-hand-schleife.png)
+  - *Code:* [`music.js`](src/lib/music.js) (`assignHands`), [`songs/[id]/+page.svelte`](src/routes/songs/%5Bid%5D/+page.svelte) (`currentPosition`, `scheduleNotes`, `changeSettings`, `onKeydown`), [`PracticeControls.svelte`](src/lib/components/PracticeControls.svelte)
+  - *Umsetzung:* Issue [#30](https://github.com/8O8s/Piano-Trainer/issues/30), [PR #43](https://github.com/8O8s/Piano-Trainer/pull/43)
+- **Bezug zur Evaluation:** Teilweise. Das Tempo (I3) und die Leertaste (I5) wünschte sich P2 (Kap. 3.5, Issue [#30](https://github.com/8O8s/Piano-Trainer/issues/30)). Handauswahl und Schleife sind eigene Ideen.
+
+#### 4.1.3 Mitlaufende Notenansicht
+- **Beschreibung & Nutzen:** Statt der Piano-Roll lässt sich ein Notensystem mit Violin- und Bassschlüssel anzeigen, das beim Abspielen mitläuft. Klingende Noten leuchten gleichzeitig auf der Klaviatur auf. So kann man nebenbei Notenlesen üben.
+- **Abgrenzung zum Mindestumfang:** Die Piano-Roll deckt das Üben bereits ab. Die Notenansicht ist eine zweite, umschaltbare Darstellung derselben Etappe.
+- **Umsetzung:** Notensystem, Schlüssel und Vorzeichen sind ohne Noten-Bibliothek als SVG gezeichnet. Die Taktstriche werden aus den gespeicherten Noten berechnet, darum funktioniert die Ansicht auch mit früher importierten Songs. Sie ist bewusst vereinfacht: ohne Notenwerte, Balken und Pausen, schwarze Tasten immer mit ♯. Bei Tempo- oder Taktwechseln können Taktstriche leicht abweichen.
+- **Nachweise:**
+  - *Screenshot:* Die grüne Linie zeigt die aktuelle Position, die klingende Note ist im Notensystem und auf der Klaviatur blau.
+
+    ![Notenansicht mit Violin- und Bassschlüssel über der Klaviatur](docs/04-prototype/screenshots/uebungsseite-noten.png)
+  - *Code:* [`SheetView.svelte`](src/lib/components/SheetView.svelte), [`music.js`](src/lib/music.js) (`staffPosition`, `ledgerSteps`, `barStarts`)
+  - *Umsetzung:* Issue [#31](https://github.com/8O8s/Piano-Trainer/issues/31), [PR #44](https://github.com/8O8s/Piano-Trainer/pull/44)
+- **Bezug zur Evaluation:** Ja. P1 wünschte sich ein Notenblatt (Kap. 3.5, I4, Issue [#31](https://github.com/8O8s/Piano-Trainer/issues/31)).
+
+#### 4.1.4 Aufgenommener Klavierklang
+- **Beschreibung & Nutzen:** Die App spielt Aufnahmen eines echten Flügels statt eines künstlich erzeugten Tons. Lernende erhalten so eine bessere Vorstellung davon, wie das Stück klingen soll.
+- **Abgrenzung zum Mindestumfang:** Die getestete Version spielte die Noten bereits mit einem einfachen Synthesizer ab. Er bleibt als Ersatz, bis die Aufnahmen geladen sind oder falls das Laden scheitert.
+- **Umsetzung:** 30 Aufnahmen des Salamander Grand Piano (CC BY 3.0, Quelle in Kap. 7) decken jeden dritten Halbton ab, die übrigen Töne werden umgerechnet. Geladen wird nur, was der Song braucht. Die Aufnahmen werden auf Mono gemischt und auf 10 Sekunden gekürzt, weil alle zusammen sonst rund 150 MB Speicher belegen würden. Ein Limiter verhindert, dass laute Akkorde verzerren.
+- **Nachweise:**
+  - *Screenshot:* Der Klang selbst lässt sich nicht abbilden. Sichtbar ist die Anzeige während des Ladens unter der Klaviatur. Anhören lässt er sich in der App (Link in der [Projektübersicht](#projektübersicht--zugänge)).
+
+    ![Hinweis «Klavierklang wird geladen …» unter der Klaviatur](docs/04-prototype/erweiterungen/klang-laden.png)
+  - *Code:* [`piano-samples.js`](src/lib/piano-samples.js) (`nearestSample`, `loadSamples`, `prepare`), [`audio.js`](src/lib/audio.js) (`playNote`, `playSample`, `playSynth`)
+  - *Aufnahmen und Lizenz:* [static/samples/piano/](static/samples/piano/)
+  - *Umsetzung:* Issue [#33](https://github.com/8O8s/Piano-Trainer/issues/33), [PR #50](https://github.com/8O8s/Piano-Trainer/pull/50)
+- **Bezug zur Evaluation:** Nein.
+
+#### 4.1.5 Deckbilder für Songs
+- **Beschreibung & Nutzen:** Jeder Song kann ein eigenes Bild erhalten, das sich ersetzen und entfernen lässt. Ohne eigenes Bild gestaltet die App eines aus Titel und Komponist. So erkennt man Songs in der Liste schneller wieder.
+- **Abgrenzung zum Mindestumfang:** Zum Bearbeiten gehören Titel, Komponist, Quelle und Lizenz. Neu sind Bilder als Dateien, mit Vorschau, Verkleinerung, Prüfung und eigener Speicherung.
+- **Umsetzung:** Der Browser verkleinert das Bild vor dem Hochladen auf höchstens 600 px. Der Server prüft Grösse (max. 500 KB) und Dateityp anhand des Inhalts, nicht der Dateiendung. Bilder liegen in der eigenen Collection `covers` und werden über eine eigene Route geliefert, damit der Katalog schlank bleibt. Gestaltete Deckbilder werden aus Titel und Komponist berechnet: Gleiche Angaben ergeben immer dasselbe Bild.
+- **Nachweise:**
+  - *Screenshots:* Links die Vorschau im Formular, rechts der Katalog mit einem eigenen Bild (dritter Song) und gestalteten Deckbildern. Das Beispielbild ist für diese Dokumentation gezeichnet.
+
+    | Bild wählen | Im Katalog |
+    |---|---|
+    | ![Formular mit Vorschau und den Buttons Bild ersetzen und Bild entfernen](docs/04-prototype/erweiterungen/deckbild-formular.png) | ![Katalog mit einem eigenen Bild und gestalteten Deckbildern](docs/04-prototype/erweiterungen/deckbild-katalog.png) |
+  - *Code:* [`image.js`](src/lib/image.js) (`prepareCover`), [`cover.js`](src/lib/cover.js) (`coverDesign`), [`validation.js`](src/lib/server/validation.js) (`readCover`), [`db.js`](src/lib/server/db.js) (`updateSong`, `getCover`), [`cover/+server.js`](src/routes/songs/%5Bid%5D/cover/+server.js)
+  - *Umsetzung:* Issue [#35](https://github.com/8O8s/Piano-Trainer/issues/35), [PR #49](https://github.com/8O8s/Piano-Trainer/pull/49)
+- **Bezug zur Evaluation:** Nein.
+
+#### 4.1.6 Visuelle Überarbeitung mit Design-Tokens
+- **Beschreibung & Nutzen:** Die App hat ein durchgängiges Aussehen: helle «Notenpapier»-Seiten und eine dunkle «Bühne» zum Üben, auf der die Noten im Mittelpunkt stehen. Kontrast, Tastaturfokus und «Bewegung reduzieren» sind berücksichtigt.
+- **Abgrenzung zum Mindestumfang:** Die getestete Version setzte das Mockup bereits bedienbar um. Neu sind ein zentrales System für die Gestaltung, der Vergleich von drei lauffähigen Varianten und geprüfte Barrierefreiheit.
+- **Umsetzung:** Farben, Schriften, Abstände, Radien, Schatten und Animationszeiten sind CSS-Variablen. Die dunkle Übungsseite überschreibt nur einzelne Werte, die Komponenten bleiben gleich. Für die Übungsseite habe ich aus drei Varianten «Cockpit» gewählt. Kriterien, Entscheid und Referenzen stehen in Kap. 3.4.1.
+- **Nachweise:**
+  - *Screenshots:* Dieselbe Seite vor und nach der Überarbeitung.
+
+    | Vorher | Nachher |
+    |---|---|
+    | ![Übungsseite vor der Überarbeitung mit hellem Grund](docs/04-prototype/erweiterungen/design-vorher.png) | ![Übungsseite nach der Überarbeitung mit dunklem Grund](docs/04-prototype/screenshots/uebungsseite-piano-roll.png) |
+  - *Code:* [`tokens.css`](src/lib/styles/tokens.css) (`:root`, `.world-stage`), [`base.css`](src/lib/styles/base.css), [`+layout.svelte`](src/routes/+layout.svelte)
+  - *Prüfung:* Der kleinste gemessene Textkontrast ist 4.73:1 (Chrome, ohne gesperrte Knöpfe).
+  - *Umsetzung:* Issue [#34](https://github.com/8O8s/Piano-Trainer/issues/34), [PR #52](https://github.com/8O8s/Piano-Trainer/pull/52)
+- **Bezug zur Evaluation:** Nein.
 
 ### 4.2 Weitere Erweiterungen
 Hierzu gehören beispielsweise zusätzliche Methoden, Planungs- und Analyseartefakte, Verbesserungen der Projektorganisation oder Anpassungen eines KI-Agenten-Workflows.
 
-#### 4.2.1 [Titel der Erweiterung]
-- **Beschreibung & Nutzen:** _[Was wurde zusätzlich erarbeitet oder verbessert und welchen Mehrwert bietet es?]_
-- **Abgrenzung zum Mindestumfang:** _[Was geht konkret über die verbindlichen Anforderungen hinaus?]_
-- **Umsetzung:** _[Wie wurde vorgegangen und was ist das Ergebnis?]_
-- **Nachweise:** _[Screenshot(s) mit Erläuterung; Links auf Artefakte, Konfigurationen oder andere Ergebnisse; bei Code zusätzlich Referenzen auf die relevanten Codestellen]_
-- **Bezug zur Evaluation:** _[Wurde die Erweiterung aus der Evaluation abgeleitet? Falls ja: auf die betreffende Beobachtung bzw. das Issue verweisen. Andernfalls: «Nein».]_
+#### 4.2.1 Eigener Agent-Skill `issue-umsetzen`
+- **Beschreibung & Nutzen:** Der Skill legt fest, wie der KI-Agent ein GitHub-Issue umsetzt: Issue → Branch → Plan → Umsetzung → Selbstprüfung → Pull Request → Entwurf fürs KI-Log → Stopp. Dadurch läuft jede Umsetzung gleich ab, und Freigabe, Test und Merge bleiben bei mir. Ein kurzer Prompt wie «Setze Issue #30 um» genügt.
+- **Abgrenzung zum Mindestumfang:** Die KI-Deklaration (Kap. 6) verlangt, den KI-Einsatz zu beschreiben. Der Skill geht darüber hinaus: Er ist eine wiederverwendbare Anleitung im Repository, die den Ablauf steuert.
+- **Umsetzung:** Den Entwurf hat Claude (claude.ai) nach meinen Vorgaben geschrieben, ich habe ihn geprüft und angepasst. Eingesetzt wurde er ab Issue #2 bei 16 Issues. Der ganze Ablauf mit Aufgabenverteilung steht in Kap. 6.2.
+- **Nachweise:**
+  - *Screenshot:* [PR #43](https://github.com/8O8s/Piano-Trainer/pull/43) mit der vom Skill vorgegebenen Gliederung: Bezug zum Issue, umgesetzte Punkte und geprüfte Akzeptanzkriterien.
+
+    ![Pull Request 43 mit den Abschnitten Was wurde gemacht und Akzeptanzkriterien](docs/04-prototype/erweiterungen/skill-pull-request.png)
+  - *Konfiguration:* [`SKILL.md`](.agents/skills/issue-umsetzen/SKILL.md), Verweis in [`AGENTS.md`](AGENTS.md)
+  - *Einsatz:* Einträge «Skill issue-umsetzen» im [KI-Log](docs/ki-einsatz.md)
+- **Bezug zur Evaluation:** Nein.
 
 ## 5. Projektorganisation [Optional]
 
