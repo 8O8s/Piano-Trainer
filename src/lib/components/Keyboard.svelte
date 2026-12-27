@@ -123,20 +123,32 @@
 
 	.white {
 		height: 100%;
-		background: linear-gradient(#e4dfd2, #fff 12%, #fff 88%, #ece8dd 96%);
-		border: 1px solid #6f6858;
+		background: linear-gradient(
+			var(--key-white-shade),
+			var(--key-white) 12%,
+			var(--key-white) 88%,
+			var(--key-white-shade) 96%
+		);
+		border: 1px solid var(--key-line);
 		border-top: none;
 		border-radius: 0 0 5px 5px;
-		box-shadow: 0 2px 0 #a39b86;
+		box-shadow: 0 2px 0 var(--key-white-edge);
 	}
 
 	.black {
 		height: 62%;
 		z-index: 1;
-		background: linear-gradient(90deg, #0d0d0d, #2f2f2f 18%, #1a1a1a 32%, #1a1a1a 70%, #0d0d0d);
+		background: linear-gradient(
+			90deg,
+			var(--key-black-shade),
+			var(--key-black-light) 16%,
+			var(--key-black) 32%,
+			var(--key-black) 70%,
+			var(--key-black-shade)
+		);
 		border-radius: 0 0 4px 4px;
 		box-shadow:
-			inset 0 -5px 0 #3b3b3b,
+			inset 0 -5px 0 var(--key-black-light),
 			0 3px 4px rgb(0 0 0 / 0.45);
 	}
 
@@ -148,7 +160,7 @@
 		text-align: center;
 		font-size: 0.7rem;
 		line-height: 1;
-		color: #57524a;
+		color: var(--key-label);
 	}
 
 	.active.right {
@@ -170,21 +182,21 @@
 
 	/* Keys played by the user; the symbol repeats what the colour says */
 	.key.pressed-free {
-		background: #8a8a8a;
+		background: var(--key-free);
 	}
 
 	.key.pressed-right {
-		background: #0b7d45;
+		background: var(--key-right);
 	}
 
 	.key.pressed-wrong {
-		background: #b00020;
+		background: var(--key-wrong);
 	}
 
 	/* Pressed keys sit slightly lower */
 	.white.active,
 	.white[class*='pressed-'] {
-		box-shadow: 0 1px 0 #a39b86;
+		box-shadow: 0 1px 0 var(--key-white-edge);
 	}
 
 	.black.active,
@@ -194,7 +206,7 @@
 
 	.white.active:not(.pale) .label,
 	.white[class*='pressed-'] .label {
-		color: #fff;
+		color: var(--key-on-played);
 	}
 
 	.symbol {
@@ -202,7 +214,7 @@
 		bottom: 1.3rem;
 		left: 0;
 		right: 0;
-		color: #fff;
+		color: var(--key-on-played);
 		font-size: 1.1rem;
 		font-weight: bold;
 		line-height: 1;

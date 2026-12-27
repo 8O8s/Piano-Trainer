@@ -56,6 +56,8 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-4);
+		/* The line below the bar belongs to --navbar-height */
+		min-height: calc(var(--navbar-height) - 1px);
 		max-width: var(--content-width);
 		margin: 0 auto;
 		padding: var(--space-2) max(var(--space-5), env(safe-area-inset-right)) var(--space-2)

@@ -75,6 +75,18 @@
 					rx={cornerX}
 					ry={cornerY}
 				/>
+				{#if note.hand === 'left'}
+					<!-- Tells the hands apart without colour -->
+					<line
+						class="left-mark"
+						class:pale={hand !== 'both' && note.hand !== hand}
+						class:played
+						x1={key.x + key.width / 2}
+						x2={key.x + key.width / 2}
+						y1={y(note.time + note.duration)}
+						y2={y(note.time)}
+					/>
+				{/if}
 			{/if}
 		{/each}
 
@@ -122,13 +134,19 @@
 		--bright: var(--hand-left-bright);
 	}
 
+	.left-mark {
+		stroke: var(--hand-left-mark);
+		stroke-width: 2;
+		vector-effect: non-scaling-stroke;
+	}
+
 	.played {
 		opacity: 0.35;
 	}
 
 	.sounding {
 		fill: var(--bright);
-		stroke: #fff;
+		stroke: var(--roll-sounding-line);
 		stroke-width: 2;
 		vector-effect: non-scaling-stroke;
 	}

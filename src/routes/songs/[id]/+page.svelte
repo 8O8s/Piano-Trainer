@@ -1,10 +1,10 @@
 <script>
 	import { onDestroy, onMount, tick as nextUpdate } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { page } from '$app/state';
 	import Keyboard from '#lib/components/Keyboard.svelte';
 	import PianoRoll from '#lib/components/PianoRoll.svelte';
 	import PracticeControls from '#lib/components/PracticeControls.svelte';
+	import StaffOrnament from '#lib/components/StaffOrnament.svelte';
 	import SheetView from '#lib/components/SheetView.svelte';
 	import StageStatus from '#lib/components/StageStatus.svelte';
 	import WaitPanel from '#lib/components/WaitPanel.svelte';
@@ -22,11 +22,6 @@
 		notesForStage
 	} from '#lib/music.js';
 
-	import Cockpit from './variants/Cockpit.svelte';
-	import Konzert from './variants/Konzert.svelte';
-	import Pult from './variants/Pult.svelte';
-	import VariantPicker from './variants/VariantPicker.svelte';
-
 	/** @type {import('./$types').PageProps} */
 	let { data, form } = $props();
 
@@ -35,16 +30,6 @@
 		'am-ueben': '◐',
 		'kann-ich': '✓'
 	});
-
-	// Temporary: design variants of issue #34, chosen with ?__variant=…
-	const VARIANTS = [
-		{ id: 'cockpit', label: 'Cockpit', component: Cockpit },
-		{ id: 'konzert', label: 'Konzert', component: Konzert },
-		{ id: 'pult', label: 'Pult', component: Pult }
-	];
-	const variant = $derived(
-		VARIANTS.find((v) => v.id === page.url.searchParams.get('__variant')) ?? VARIANTS[0]
-	);
 
 	const SETTINGS_KEY = 'piano-trainer:practice-settings';
 	const QUIET_LEVEL = 0.3; // loudness of the other hand with «Andere Hand leise mitspielen»
@@ -65,6 +50,7 @@
 	});
 	let settingsLoaded = $state(false);
 	let savingStatus = $state(false);
+	let justLearnt = $state(0); // stage number that was just set to «kann ich», for a short animation
 	/** @type {'loading' | 'ready' | 'failed'} */
 	let pianoSound = $state('loading');
 
@@ -447,222 +433,203 @@
 
 <svelte:window onkeydown={onKeydown} onclick={onClick} />
 
-{#snippet header()}
-	<header class="song-header">
-		<h1>{song.title}</h1>
-		{#if song.composer}
-			<p class="composer">{song.composer}</p>
-		{/if}
-		<a class="button edit-link" href="/songs/{song.id}/bearbeiten">Bearbeiten</a>
-	</header>
-{/snippet}
-
-{#snippet stages(/** @type {'list' | 'strip' | 'grid'} */ kind)}
-	<nav class="stages {kind}" aria-label="Etappen">
-		<h2>Etappen</h2>
-		<ul bind:this={stageList}>
-			{#each song.stages as s (s.number)}
-				<li>
-					<button
-						type="button"
-						class="stage"
-						data-stage={s.number}
-						aria-pressed={s.number === stage?.number}
-						onclick={() => selectStage(s.number)}
-					>
-						<span class="stage-name">
-							Etappe {s.number} · Takt {s.startBar}{s.endBar > s.startBar ? `–${s.endBar}` : ''}
-						</span>
-						<StageStatus status={s.status} />
-					</button>
-				</li>
-			{/each}
-		</ul>
-	</nav>
-{/snippet}
-
-{#snippet done()}
-	{#if allDone}
-		<p class="done-message" role="status">Geschafft! Du kannst den ganzen Song.</p>
+<header class="song-header">
+	<h1>{song.title}</h1>
+	{#if song.composer}
+		<p class="composer">{song.composer}</p>
 	{/if}
-{/snippet}
-
-{#snippet status()}
-	{#if stage}
-		<form
-			class="status-form"
-			method="POST"
-			action="?/status"
-			use:enhance={({ formData }) => {
-				const newStatus = formData.get('status');
-				const number = Number(formData.get('stage'));
-				savingStatus = true;
-				return async ({ result, update }) => {
-					// Reloads the song, so list, progress and «Geschafft!» stay in sync
-					await update({ reset: false });
-					savingStatus = false;
-					if (result.type === 'success' && newStatus === 'kann-ich') {
-						const next = nextStageAfter(data.song.stages, number);
-						if (next !== null) selectStage(next);
-					}
-				};
-			}}
-		>
-			<input type="hidden" name="stage" value={stage.number} />
-			<span class="status-label" id="status-label">Status von Etappe {stage.number}:</span>
-			<div class="status-buttons" role="group" aria-labelledby="status-label">
-				{#each STATUS_VALUES as value (value)}
-					<button
-						type="submit"
-						name="status"
-						{value}
-						class="button status-button status-{value}"
-						aria-pressed={stage.status === value}
-						disabled={savingStatus}
-					>
-						<span aria-hidden="true">{STATUS_ICONS[value]}</span>
-						{STATUS_LABELS[value]}
-					</button>
-				{/each}
-			</div>
-			{#if savingStatus}
-				<span class="saving" role="status">Wird gespeichert …</span>
-			{/if}
-			{#if form?.statusError}
-				<p class="status-error" role="alert">{form.statusError}</p>
-			{/if}
-		</form>
-	{/if}
-{/snippet}
-
-{#snippet controls(/** @type {'bar' | 'dock' | 'column'} */ layout)}
-	<PracticeControls
-		{layout}
-		{settings}
-		{playing}
-		{waiting}
-		canPlay={stageData.notes.length > 0 && !waiting}
-		canStop={playing || waiting || position > 0}
-		onplay={play}
-		onpause={pause}
-		onstop={stop}
-		onchange={changeSettings}
-	/>
-{/snippet}
-
-{#snippet wait()}
-	{#if stageData.notes.length > 0}
-		<WaitPanel
-			phase={waitPhase}
-			canStart={chords.length > 0}
-			wanted={wantedKeys.map(noteName).join(' + ')}
-			{feedback}
-			{feedbackWrong}
-			done={notesDone}
-			total={noteCount(chords)}
-			firstTry={waitState.firstTry}
-			{devices}
-			{connecting}
-			notice={midiNotice}
-			onconnect={connect}
-			onstart={startWaiting}
-			onend={stop}
-		/>
-	{/if}
-{/snippet}
-
-{#snippet instrument()}
-	{#if stageData.notes.length === 0}
-		<p class="empty">In dieser Etappe gibt es keine Noten (Pause).</p>
-	{:else}
-		<div class="instrument">
-			{#if settings.view === 'sheet'}
-				<SheetView
-					notes={stageData.notes}
-					duration={stageData.duration}
-					{barLines}
-					lastBar={stage?.endBar ?? 0}
-					{position}
-					{waiting}
-					hand={settings.hand}
-					label="Noten der Etappe {stage?.number}: {stageData.notes.length} Noten"
-				/>
-			{:else}
-				<PianoRoll
-					notes={stageData.notes}
-					duration={stageData.duration}
-					from={range.from}
-					to={range.to}
-					{position}
-					hand={settings.hand}
-					label="Piano-Roll der Etappe {stage?.number}: {stageData.notes.length} Noten"
-				/>
-			{/if}
-			{#if settings.showKeyboard || waitPhase !== 'off'}
-				<div class="keyboard-area" bind:this={keyboardArea}>
-					<Keyboard
-						from={range.from}
-						to={range.to}
-						{active}
-						pressed={shownPressed}
-						onpress={waitPhase !== 'off' ? screenKeyDown : undefined}
-						onrelease={keyUp}
-					/>
-				</div>
-			{/if}
-		</div>
-	{/if}
-{/snippet}
-
-{#snippet legend()}
-	<div class="legend-row">
-		<p class="legend">
-			<span class="swatch right" aria-hidden="true"></span> Rechte Hand
-			<span class="swatch left" aria-hidden="true"></span> Linke Hand
-		</p>
-		<p class="sound-status" role="status">
-			{#if pianoSound === 'loading'}
-				<span class="spinner" aria-hidden="true"></span> Klavierklang wird geladen …
-			{:else if pianoSound === 'failed'}
-				Der Klavierklang konnte nicht geladen werden. Du hörst einen einfacheren Klang.
-			{/if}
-		</p>
-		<span class="shortcut">Leertaste: Start/Pause</span>
-	</div>
-{/snippet}
-
-{#snippet hints()}
-	{#if settings.view === 'sheet'}
-		<p class="hint">
-			Vereinfachte Ansicht: ohne Notenwerte, Balken und Pausen. Der Abstand zeigt, wann ein Ton
-			kommt.
-		</p>
-	{/if}
-	{#if hands.estimated}
-		<p class="hint">
-			Die Aufteilung auf die Hände ist geschätzt: Töne ab C4 gelten als rechte Hand, tiefere als
-			linke.
-		</p>
-	{/if}
-{/snippet}
+	<a class="button edit-link" href="/songs/{song.id}/bearbeiten">Bearbeiten</a>
+</header>
 
 {#if song.stages.length === 0}
-	{@render header()}
 	<p class="empty">Dieser Song hat keine Etappen.</p>
 {:else}
-	<VariantPicker variants={VARIANTS} active={variant.id}>
-		<variant.component
-			{header}
-			{stages}
-			{done}
-			{status}
-			{controls}
-			{wait}
-			{instrument}
-			{legend}
-			{hints}
-		/>
-	</VariantPicker>
+	<div class="practice">
+		<nav class="stages" aria-label="Etappen">
+			<h2>Etappen</h2>
+			<ul bind:this={stageList}>
+				{#each song.stages as s (s.number)}
+					<li>
+						<button
+							type="button"
+							class="stage"
+							class:just-learnt={s.number === justLearnt}
+							data-stage={s.number}
+							aria-pressed={s.number === stage?.number}
+							onclick={() => selectStage(s.number)}
+						>
+							<span class="stage-name">
+								Etappe {s.number} · Takt {s.startBar}{s.endBar > s.startBar ? `–${s.endBar}` : ''}
+							</span>
+							<StageStatus status={s.status} />
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</nav>
+
+		<section class="player" aria-label="Übungsbereich">
+			{#if allDone}
+				<div class="done-message" class:celebrate={justLearnt > 0}>
+					<p role="status">Geschafft! Du kannst den ganzen Song.</p>
+					<div class="ornament"><StaffOrnament animate={justLearnt > 0} /></div>
+				</div>
+			{/if}
+
+			<PracticeControls
+				{settings}
+				{playing}
+				{waiting}
+				canPlay={stageData.notes.length > 0 && !waiting}
+				canStop={playing || waiting || position > 0}
+				onplay={play}
+				onpause={pause}
+				onstop={stop}
+				onchange={changeSettings}
+			/>
+
+			<div>
+				{#if stageData.notes.length === 0}
+					<p class="empty">In dieser Etappe gibt es keine Noten (Pause).</p>
+				{:else}
+					<div class="instrument">
+						{#if settings.view === 'sheet'}
+							<SheetView
+								notes={stageData.notes}
+								duration={stageData.duration}
+								{barLines}
+								lastBar={stage?.endBar ?? 0}
+								{position}
+								{waiting}
+								hand={settings.hand}
+								label="Noten der Etappe {stage?.number}: {stageData.notes.length} Noten"
+							/>
+						{:else}
+							<PianoRoll
+								notes={stageData.notes}
+								duration={stageData.duration}
+								from={range.from}
+								to={range.to}
+								{position}
+								hand={settings.hand}
+								label="Piano-Roll der Etappe {stage?.number}: {stageData.notes.length} Noten"
+							/>
+						{/if}
+						{#if settings.showKeyboard || waitPhase !== 'off'}
+							<div class="keyboard-area" bind:this={keyboardArea}>
+								<Keyboard
+									from={range.from}
+									to={range.to}
+									{active}
+									pressed={shownPressed}
+									onpress={waitPhase !== 'off' ? screenKeyDown : undefined}
+									onrelease={keyUp}
+								/>
+							</div>
+						{/if}
+					</div>
+				{/if}
+
+				<div class="legend-row">
+					<p class="legend">
+						<span class="swatch right" aria-hidden="true"></span> Rechte Hand
+						<span class="swatch left" aria-hidden="true"></span> Linke Hand
+					</p>
+					<p class="sound-status" role="status">
+						{#if pianoSound === 'loading'}
+							<span class="spinner" aria-hidden="true"></span> Klavierklang wird geladen …
+						{:else if pianoSound === 'failed'}
+							Der Klavierklang konnte nicht geladen werden. Du hörst einen einfacheren Klang.
+						{/if}
+					</p>
+					<span class="shortcut">Leertaste: Start/Pause</span>
+				</div>
+			</div>
+
+			<div class="below">
+				{#if stageData.notes.length > 0}
+					<WaitPanel
+						phase={waitPhase}
+						canStart={chords.length > 0}
+						wanted={wantedKeys.map(noteName).join(' + ')}
+						{feedback}
+						{feedbackWrong}
+						done={notesDone}
+						total={noteCount(chords)}
+						firstTry={waitState.firstTry}
+						{devices}
+						{connecting}
+						notice={midiNotice}
+						onconnect={connect}
+						onstart={startWaiting}
+						onend={stop}
+					/>
+				{/if}
+
+				{#if stage}
+					<form
+						class="status-form"
+						method="POST"
+						action="?/status"
+						use:enhance={({ formData }) => {
+							const newStatus = formData.get('status');
+							const number = Number(formData.get('stage'));
+							savingStatus = true;
+							return async ({ result, update }) => {
+								// Reloads the song, so list, progress and «Geschafft!» stay in sync
+								await update({ reset: false });
+								savingStatus = false;
+								if (result.type === 'success') justLearnt = newStatus === 'kann-ich' ? number : 0;
+								if (result.type === 'success' && newStatus === 'kann-ich') {
+									const next = nextStageAfter(data.song.stages, number);
+									if (next !== null) selectStage(next);
+								}
+							};
+						}}
+					>
+						<input type="hidden" name="stage" value={stage.number} />
+						<div class="status-head">
+							<span id="status-label">Status von Etappe {stage.number}:</span>
+							{#if savingStatus}
+								<span role="status">Wird gespeichert …</span>
+							{/if}
+						</div>
+						<div class="status-buttons" role="group" aria-labelledby="status-label">
+							{#each STATUS_VALUES as value (value)}
+								<button
+									type="submit"
+									name="status"
+									{value}
+									class="button status-button status-{value}"
+									aria-pressed={stage.status === value}
+									disabled={savingStatus}
+								>
+									<span aria-hidden="true">{STATUS_ICONS[value]}</span>
+									{STATUS_LABELS[value]}
+								</button>
+							{/each}
+						</div>
+						{#if form?.statusError}
+							<p class="status-error" role="alert">{form.statusError}</p>
+						{/if}
+					</form>
+				{/if}
+			</div>
+
+			{#if settings.view === 'sheet'}
+				<p class="hint">
+					Vereinfachte Ansicht: ohne Notenwerte, Balken und Pausen. Der Abstand zeigt, wann ein Ton
+					kommt.
+				</p>
+			{/if}
+			{#if hands.estimated}
+				<p class="hint">
+					Die Aufteilung auf die Hände ist geschätzt: Töne ab C4 gelten als rechte Hand, tiefere als
+					linke.
+				</p>
+			{/if}
+		</section>
+	</div>
 {/if}
 
 <style>
@@ -688,6 +655,29 @@
 		margin-left: auto;
 		border-color: var(--color-line);
 		background: none;
+	}
+
+	.practice {
+		--roll-height: clamp(220px, calc(100dvh - 480px), 560px);
+		--keyboard-height: 124px;
+		display: grid;
+		/* minmax(0, …) lets the stage row scroll instead of stretching the whole page */
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-5);
+	}
+
+	.player {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		min-width: 0;
+	}
+
+	.below {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+		gap: var(--space-4);
+		align-items: start;
 	}
 
 	h2 {
@@ -752,56 +742,98 @@
 		white-space: nowrap;
 	}
 
-	.grid ul {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
-	}
-
-	/* Rows scroll sideways; cut-off cards show that there is more */
-	.strip ul {
-		overflow-x: auto;
-	}
-
-	.strip li {
-		flex: 0 0 11.5rem;
-	}
-
+	/* Portrait / narrow: stages as a row that scrolls sideways; cut-off cards show there is more */
 	@media (max-width: 899px) {
-		.list ul {
+		.stages ul {
+			padding-right: var(--space-5);
 			overflow-x: auto;
+			mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5)), transparent);
 		}
 
-		.list li {
+		.stages li {
 			flex: 0 0 11.5rem;
 		}
 	}
 
+	/* Landscape tablet / desktop: stages as a rail on the left that stays in view */
 	@media (min-width: 900px) {
-		.list ul {
+		.practice {
+			grid-template-columns: 13rem minmax(0, 1fr);
+			align-items: start;
+		}
+
+		.stages {
+			position: sticky;
+			top: calc(var(--navbar-height) + env(safe-area-inset-top) + var(--space-4));
+		}
+
+		.stages ul {
 			flex-direction: column;
-			max-height: var(--stages-max-height, none);
+			max-height: calc(100dvh - 9rem);
+			padding-bottom: var(--space-5);
 			overflow-y: auto;
-		}
-
-		.strip {
-			display: flex;
-			align-items: center;
-			gap: var(--space-4);
-		}
-
-		.strip h2 {
-			margin: 0;
+			/* Fades out at the end, so it is clear that the list goes on */
+			mask-image: linear-gradient(#000 calc(100% - var(--space-5)), transparent);
 		}
 	}
 
 	.done-message {
-		margin: 0;
-		padding: var(--space-3) var(--space-4);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0 var(--space-5);
+		padding: var(--space-2) var(--space-4);
 		border-left: 4px solid var(--color-accent-text);
 		border-radius: var(--radius-s);
 		background: var(--color-accent-soft);
 		color: var(--color-on-accent-soft);
-		font-size: var(--text-l);
+	}
+
+	.done-message p {
+		margin: var(--space-2) 0;
+		font-family: var(--font-title);
+		font-size: var(--text-xl);
+		line-height: 1.3;
+	}
+
+	.ornament {
+		width: 10rem;
+	}
+
+	/* Rare moments only; the status text and the message stay as the lasting sign */
+	@media (prefers-reduced-motion: no-preference) {
+		.just-learnt {
+			animation: learnt 800ms ease-out;
+		}
+
+		.just-learnt :global(.badge) {
+			animation: badge-in 300ms var(--ease-out);
+		}
+
+		.celebrate {
+			animation: message-in 300ms var(--ease-out);
+		}
+	}
+
+	@keyframes learnt {
+		from {
+			border-color: var(--status-kann-text);
+			background: var(--status-kann-line);
+		}
+	}
+
+	@keyframes badge-in {
+		from {
+			transform: scale(0.8);
+		}
+	}
+
+	@keyframes message-in {
+		from {
+			opacity: 0;
+			transform: translateY(12px);
+		}
 	}
 
 	.status-form {
@@ -810,7 +842,11 @@
 		gap: var(--space-1);
 	}
 
-	.status-label {
+	.status-head {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		max-width: 24rem;
 		color: var(--color-text-secondary);
 		font-size: var(--text-s);
 	}
@@ -849,11 +885,6 @@
 		color: var(--status-kann-text);
 	}
 
-	.saving {
-		color: var(--color-text-secondary);
-		font-size: var(--text-s);
-	}
-
 	.status-error {
 		margin: 0;
 		color: var(--color-error);
@@ -867,7 +898,8 @@
 	}
 
 	.keyboard-area {
-		scroll-margin-bottom: var(--wait-space, var(--space-4));
+		/* Keeps the wait mode panel below the keys in view, too */
+		scroll-margin-bottom: 13rem;
 	}
 
 	.legend-row {
@@ -914,9 +946,10 @@
 		background: var(--hand-right);
 	}
 
+	/* The line inside marks the left hand without relying on the colour */
 	.swatch.left {
 		margin-left: var(--space-2);
-		background: var(--hand-left);
+		background: linear-gradient(var(--hand-left-mark), var(--hand-left-mark)) center / 2px 100% no-repeat var(--hand-left);
 	}
 
 	.spinner {

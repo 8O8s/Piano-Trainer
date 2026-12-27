@@ -33,17 +33,8 @@
 
 	/* Faint light from above, like a lamp over the stage */
 	.world-stage {
-		background: radial-gradient(70rem 26rem at 50% -8rem, #2b2719, transparent) no-repeat
+		background: radial-gradient(70rem 26rem at 50% -8rem, var(--stage-light), transparent) no-repeat
 			var(--color-bg);
-	}
-
-	/* Also behind the page while Safari bounces at its ends */
-	:global(html) {
-		background: var(--color-bg);
-	}
-
-	:global(html:has(.world-stage)) {
-		background: #15140f;
 	}
 
 	main {

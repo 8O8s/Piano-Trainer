@@ -22,7 +22,6 @@
 	 * @property {() => void} onpause
 	 * @property {() => void} onstop
 	 * @property {(patch: Partial<Settings>) => void} onchange
-	 * @property {'bar' | 'dock' | 'column'} [layout]
 	 */
 
 	/** @type {Props} */
@@ -35,8 +34,7 @@
 		onplay,
 		onpause,
 		onstop,
-		onchange,
-		layout = 'bar'
+		onchange
 	} = $props();
 
 	const TEMPOS = TEMPO_OPTIONS.map((value) => ({ value, label: `${value * 100} %` }));
@@ -85,100 +83,51 @@
 	</div>
 {/snippet}
 
-{#snippet playButton()}
-	<button
-		type="button"
-		class="button primary"
-		aria-keyshortcuts="Space"
-		onclick={playing ? onpause : onplay}
-		disabled={!playing && !canPlay}
-	>
-		<svg viewBox="0 0 16 16" aria-hidden="true">
-			{#if playing}
-				<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" />
-			{:else}
-				<path d="M4.5 2.2v11.6L13.5 8z" />
-			{/if}
-		</svg>
-		{playing ? 'Pause' : 'Abspielen'}
-	</button>
-{/snippet}
-
-{#snippet stopButton()}
-	<button type="button" class="button stop" onclick={onstop} disabled={!canStop}>
-		<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5h9v9h-9z" /></svg>
-		Stopp
-	</button>
-{/snippet}
-
-{#snippet loop()}{@render toggle('Schleife', 'loop', waiting)}{/snippet}
-{#snippet tempo()}{@render choice('tempo-label', 'Tempo:', 'tempo', TEMPOS, waiting)}{/snippet}
-{#snippet hand()}{@render choice('hand-label', 'Hand:', 'hand', HAND_OPTIONS)}{/snippet}
-{#snippet view()}{@render choice('view-label', 'Ansicht:', 'view', VIEW_OPTIONS)}{/snippet}
-{#snippet quietOther()}
-	{@render toggle('Andere Hand leise mitspielen', 'quietOther', waiting || settings.hand === 'both')}
-{/snippet}
-{#snippet keyboard()}{@render toggle('Klaviatur anzeigen', 'showKeyboard')}{/snippet}
-{#snippet sound()}
-	{@render toggle('Ton', 'soundOn')}
-	<label class="volume">
-		Lautstärke
-		<input
-			type="range"
-			min="0"
-			max="1"
-			step="0.05"
-			value={settings.volume}
-			oninput={(event) => onchange({ volume: event.currentTarget.valueAsNumber })}
-			disabled={!settings.soundOn}
-		/>
-	</label>
-{/snippet}
-
 <div class="light">
-	<div class="controls {layout}">
-		{#if layout === 'bar'}
-			<div class="row">
-				{@render playButton()}
-				{@render stopButton()}
-				{@render tempo()}
-				{@render hand()}
-				{@render loop()}
-			</div>
-			<div class="row minor">
-				{@render view()}
-				{@render quietOther()}
-				{@render keyboard()}
-				{@render sound()}
-			</div>
-		{:else if layout === 'dock'}
-			<div class="row spread">
-				{@render tempo()}
-				<div class="row transport">
-					{@render stopButton()}
-					{@render playButton()}
-					{@render loop()}
-				</div>
-				{@render hand()}
-			</div>
-			<div class="row minor spread">
-				{@render view()}
-				{@render keyboard()}
-				{@render sound()}
-				{@render quietOther()}
-			</div>
-		{:else}
-			{@render playButton()}
-			<div class="row split">{@render stopButton()}{@render loop()}</div>
-			{@render tempo()}
-			{@render hand()}
-			{@render quietOther()}
-			<div class="minor column-minor">
-				{@render view()}
-				{@render keyboard()}
-				{@render sound()}
-			</div>
-		{/if}
+	<div class="controls">
+		<div class="row">
+			<button
+				type="button"
+				class="button primary"
+				aria-keyshortcuts="Space"
+				onclick={playing ? onpause : onplay}
+				disabled={!playing && !canPlay}
+			>
+				<svg viewBox="0 0 16 16" aria-hidden="true">
+					{#if playing}
+						<path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" />
+					{:else}
+						<path d="M4.5 2.2v11.6L13.5 8z" />
+					{/if}
+				</svg>
+				{playing ? 'Pause' : 'Abspielen'}
+			</button>
+			<button type="button" class="button stop" onclick={onstop} disabled={!canStop}>
+				<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5h9v9h-9z" /></svg>
+				Stopp
+			</button>
+			{@render choice('tempo-label', 'Tempo:', 'tempo', TEMPOS, waiting)}
+			{@render choice('hand-label', 'Hand:', 'hand', HAND_OPTIONS)}
+			{@render toggle('Schleife', 'loop', waiting)}
+		</div>
+		<div class="row minor">
+			{@render choice('view-label', 'Ansicht:', 'view', VIEW_OPTIONS)}
+			{@render toggle('Andere Hand leise mitspielen', 'quietOther', waiting || settings.hand === 'both')}
+			{@render toggle('Klaviatur anzeigen', 'showKeyboard')}
+			{@render toggle('Ton', 'soundOn')}
+			<label class="volume">
+				Lautstärke
+				<input
+					type="range"
+					min="0"
+					max="1"
+					step="0.05"
+					value={settings.volume}
+					oninput={(event) => onchange({ volume: event.currentTarget.valueAsNumber })}
+					disabled={!settings.soundOn}
+				/>
+			</label>
+		</div>
 	</div>
 </div>
 
@@ -294,7 +243,7 @@
 		position: relative;
 		isolation: isolate;
 		flex: 1;
-		min-height: 42px;
+		min-height: 44px;
 		padding: 0 var(--space-3);
 		border: none;
 		background: none;
@@ -367,10 +316,10 @@
 	.switch-track::after {
 		content: '';
 		position: absolute;
-		top: 3px;
-		left: 3px;
-		width: 14px;
-		height: 14px;
+		top: calc(50% - 0.4375rem);
+		left: 0.1875rem;
+		width: 0.875rem;
+		height: 0.875rem;
 		border-radius: 50%;
 		background: var(--color-text-secondary);
 		transition: translate var(--duration-fast) ease-out;
@@ -386,15 +335,20 @@
 		translate: 1rem;
 	}
 
+	/* Takes the room that is left, so that it does not wrap onto a line of its own */
 	.volume {
 		display: inline-flex;
+		flex: 1 1 8.5rem;
 		align-items: center;
 		gap: var(--space-2);
+		max-width: 11rem;
 		min-height: 44px;
 	}
 
 	.volume input {
-		width: 6rem;
+		flex: 1;
+		width: 3.5rem;
+		min-width: 0;
 		min-height: 24px;
 		accent-color: var(--color-selected);
 	}
@@ -409,69 +363,60 @@
 		}
 	}
 
-	/* Dock: transport in the middle, like on a player */
-	.spread {
-		justify-content: space-between;
+	/* High contrast mode drops backgrounds, but they carry the state here */
+	@media (forced-colors: active) {
+		.option[aria-pressed='true']::before,
+		.switch-track,
+		.switch-track::after {
+			forced-color-adjust: none;
+		}
+
+		.option[aria-pressed='true'] {
+			forced-color-adjust: none;
+		}
 	}
 
-	@media (min-width: 700px) {
-		.transport {
-			flex-wrap: nowrap;
+	/* Tablet in landscape: tighter, so that both groups stay on one line each */
+	@container controls (max-width: 980px) {
+		.row {
+			column-gap: var(--space-3);
+		}
+
+		.option {
+			padding: 0 0.6rem;
+			font-size: var(--text-s);
+		}
+
+		.switch {
+			gap: 0.375rem;
+			padding: 0;
 		}
 	}
 
 	/* Bar with little room: all settings flow in one block instead of two groups */
 	@container controls (max-width: 860px) {
-		.bar {
+		.controls {
 			flex-flow: row wrap;
 			align-items: center;
 			gap: var(--space-2) var(--space-4);
 		}
 
-		.bar .row {
+		.row {
 			display: contents;
 		}
 
-		.bar .switch,
-		.bar .volume,
-		.bar .option {
+		.switch,
+		.volume {
 			font-size: var(--text-s);
 		}
 
-		.bar .option {
-			padding: 0 0.6rem;
-		}
-
-		.bar .primary {
+		.primary {
 			min-width: 8.5rem;
 			font-size: var(--text-m);
 		}
 
-		.bar .stop {
+		.stop {
 			padding: 0 var(--space-3);
 		}
-	}
-
-	/* Column: one setting per line, labels above */
-	.column .choice {
-		flex-direction: column;
-		align-items: stretch;
-		gap: var(--space-1);
-	}
-
-	.column .split {
-		justify-content: space-between;
-	}
-
-	.column-minor {
-		display: flex;
-		flex-direction: column;
-		align-items: stretch;
-		gap: var(--space-1);
-	}
-
-	.column .volume input {
-		flex: 1;
-		min-width: 0;
 	}
 </style>

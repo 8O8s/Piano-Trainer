@@ -207,13 +207,9 @@
 </div>
 
 <style>
-	/* A light sheet in both worlds: dark notes on paper are easiest to read */
 	.sheet {
-		--paper: #fffdf7;
-		--ink: #1d1b16;
-		--ink-soft: #5f594c;
 		position: relative;
-		background: var(--paper);
+		background: var(--sheet-paper);
 		overflow: hidden;
 	}
 
@@ -223,7 +219,7 @@
 	}
 
 	.viewport:focus-visible {
-		outline-color: #0b7d45;
+		outline-color: var(--sheet-accent);
 		outline-offset: -3px;
 	}
 
@@ -235,47 +231,47 @@
 		position: absolute;
 		top: 0;
 		left: 0;
-		background: var(--paper);
+		background: var(--sheet-paper);
 		pointer-events: none;
 	}
 
 	.clef path {
 		fill: none;
-		stroke: var(--ink);
+		stroke: var(--sheet-ink);
 		stroke-width: 2.6;
 		stroke-linecap: round;
 	}
 
 	.clef circle {
-		fill: var(--ink);
+		fill: var(--sheet-ink);
 	}
 
 	.staff {
-		stroke: #8f887a;
+		stroke: var(--sheet-staff);
 	}
 
 	.bar {
-		stroke: var(--ink-soft);
+		stroke: var(--sheet-ink-soft);
 		stroke-width: 1.5;
 	}
 
 	.bar-number {
-		fill: var(--ink-soft);
+		fill: var(--sheet-ink-soft);
 		font-size: 0.8rem;
 	}
 
 	.ledger {
-		stroke: var(--ink-soft);
+		stroke: var(--sheet-ink-soft);
 		stroke-width: 1.2;
 	}
 
 	.head {
-		fill: var(--ink);
+		fill: var(--sheet-ink);
 	}
 
 	.sharp {
 		fill: none;
-		stroke: var(--ink);
+		stroke: var(--sheet-ink);
 		stroke-width: 1.6;
 	}
 
@@ -290,7 +286,7 @@
 
 	.sounding .head {
 		fill: var(--hand-color);
-		stroke: var(--ink);
+		stroke: var(--sheet-ink);
 		stroke-width: 1.5;
 	}
 
@@ -309,7 +305,7 @@
 
 	/* Same green as on the piano roll, but dark enough for paper */
 	.playhead {
-		stroke: #0b7d45;
+		stroke: var(--sheet-accent);
 		stroke-width: 2;
 	}
 </style>
