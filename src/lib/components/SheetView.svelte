@@ -6,10 +6,11 @@
 	 *
 	 * @typedef {import('#lib/music.js').HandNote} HandNote
 	 * @typedef {Object} Props
-	 * @property {HandNote[]} notes Notes of the stage, times relative to the stage start
-	 * @property {number} duration Length of the stage in seconds
-	 * @property {{ bar: number, time: number }[]} barLines Bar starts, relative to the stage start
-	 * @property {number} lastBar Last bar of the stage; the line after it closes the stage
+	 * @property {HandNote[]} notes Notes of the stage or song, times relative to its start
+	 * @property {number} duration Its length in seconds
+	 * @property {{ bar: number, time: number }[]} barLines Bar starts, relative to the same start
+	 * @property {number} lastBar Its last bar; the line after it closes the stage or song
+	 * @property {boolean} [partial] For long songs: draws only the visible notes
 	 * @property {number} [position] Playback position in seconds
 	 * @property {boolean} [waiting] Wait mode: marks the notes at the position even at the very start
 	 * @property {'both' | 'right' | 'left'} [hand] Hand being practised; the other one is shown pale
@@ -22,6 +23,7 @@
 		duration,
 		barLines,
 		lastBar,
+		partial = false,
 		position = 0,
 		waiting = false,
 		hand = 'both',
@@ -41,7 +43,7 @@
 	const TREBLE = { bottom: 30, top: 38 }; // E4..F5
 	const BASS = { bottom: 18, top: 26 }; // G2..A3
 
-	/** Same scale for the whole stage; dense stages get more room per second. */
+	/** Same scale everywhere; dense music gets more room per second. */
 	const pixelsPerSecond = $derived.by(() => {
 		const times = [...new Set(notes.map((n) => n.time))].sort((a, b) => a - b);
 		const gaps = times
@@ -124,26 +126,53 @@
 	const top = $derived(y('right', TREBLE.top));
 	const bottom = $derived(y('left', BASS.bottom));
 
+	const PART_WIDTH = 200; // px
+	const SHOWN_PARTS = 8; // more than the widest page shows
+	const SPARE_PARTS = 2; // on both sides, so that no notes are missing while scrolling
+	/** Number of the first visible part. Changes only every 200 px, not with every picture. */
+	let firstPart = $state(0);
+
+	/** @param {number} left Horizontal position in px */
+	function isDrawn(left) {
+		if (!partial) return true;
+		const part = left / PART_WIDTH - firstPart;
+		return part > -SPARE_PARTS && part < SHOWN_PARTS + SPARE_PARTS;
+	}
+	const drawnHeads = $derived(heads.filter(({ cx }) => isDrawn(cx)));
+	const drawnBarLines = $derived(barLines.filter(({ time }) => isDrawn(x(time))));
+
 	/** @type {HTMLDivElement | undefined} */
 	let viewport = $state();
+
+	function updateDrawnPart() {
+		if (viewport) firstPart = Math.floor(viewport.scrollLeft / PART_WIDTH);
+	}
 
 	// Follow the playhead. While paused the position does not change, so users can scroll freely.
 	$effect(() => {
 		void notes; // back to the start when another stage is selected
 		if (viewport) viewport.scrollLeft = Math.max(0, x(position) - viewport.clientWidth * 0.3);
+		updateDrawnPart();
 	});
 </script>
 
 <div class="sheet">
 	<!-- Focusable, so the notes can also be scrolled with the arrow keys -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="viewport" bind:this={viewport} role="group" aria-label="Noten, seitlich scrollbar" tabindex="0">
+	<div
+		class="viewport"
+		bind:this={viewport}
+		onscroll={updateDrawnPart}
+		role="group"
+		aria-label="Noten, seitlich scrollbar"
+		tabindex="0"
+	>
 		<svg {width} height={layout.height} role="img" aria-label={label}>
 			{#each staffLines as lineY (lineY)}
 				<line class="staff" x1="0" x2={width} y1={lineY} y2={lineY} />
 			{/each}
 
-			{#each barLines as line (line.bar)}
+			{#each drawnBarLines as line (line.bar)}
 				{@const lineX = x(line.time) - BAR_LINE_OFFSET}
 				<line class="bar" x1={lineX} x2={lineX} y1={top} y2={bottom} />
 				{#if line.bar <= lastBar}
@@ -151,7 +180,7 @@
 				{/if}
 			{/each}
 
-			{#each heads as { note, cx, cy, sharpX, ledgers }, i (i)}
+			{#each drawnHeads as { note, cx, cy, sharpX, ledgers } (note)}
 				{@const sounding =
 					(position > 0 || waiting) && note.time <= position && position < note.time + note.duration}
 				<g
@@ -176,11 +205,11 @@
 					<ellipse class="head" {cx} {cy} rx="7.2" ry="5" transform="rotate(-20 {cx} {cy})" />
 				</g>
 			{/each}
-
-			{#if position > 0}
-				<line class="playhead" x1={x(position)} x2={x(position)} y1="0" y2={layout.height} />
-			{/if}
 		</svg>
+		<!-- Not part of the wide drawing, which would have to be drawn again for every picture -->
+		{#if position > 0}
+			<div class="playhead" style:transform="translateX({x(position) - 1}px)"></div>
+		{/if}
 	</div>
 
 	<!-- Clefs stay in place while the notes scroll behind them -->
@@ -214,6 +243,7 @@
 	}
 
 	.viewport {
+		position: relative;
 		overflow-x: auto;
 		overflow-y: hidden;
 	}
@@ -305,7 +335,12 @@
 
 	/* Same green as on the piano roll, but dark enough for paper */
 	.playhead {
-		stroke: var(--sheet-accent);
-		stroke-width: 2;
+		position: absolute;
+		top: 0;
+		left: 0;
+		width: 2px;
+		height: 100%;
+		background: var(--sheet-accent);
+		will-change: transform;
 	}
 </style>

@@ -4,6 +4,7 @@
 	 *
 	 * @typedef {Object} Props
 	 * @property {'off' | 'on' | 'done'} phase
+	 * @property {boolean} whole Whole song instead of a stage
 	 * @property {boolean} canStart
 	 * @property {string} wanted Names of the keys still to be played
 	 * @property {string} feedback Reaction to the last key
@@ -22,6 +23,7 @@
 	/** @type {Props} */
 	let {
 		phase,
+		whole,
 		canStart,
 		wanted,
 		feedback,
@@ -68,6 +70,7 @@
 		<p class="hint">
 			Der Song wartet bei jedem Ton, bis du die richtigen Tasten gespielt hast: auf deinem Klavier
 			oder auf der Klaviatur unten.
+			{#if whole}Er beginnt an der gewählten Stelle.{/if}
 		</p>
 	{:else if phase === 'on'}
 		<p class="wanted">
@@ -77,7 +80,7 @@
 		<p class="feedback" class:wrong={feedbackWrong} role="status">{feedback}</p>
 	{:else}
 		<p class="result" role="status">
-			Etappe gespielt! {firstTry} von {total}
+			{whole ? 'Song' : 'Etappe'} gespielt! {firstTry} von {total}
 			{total === 1 ? 'Ton' : 'Tönen'} beim ersten Versuch richtig.
 		</p>
 	{/if}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readMessage } from './midi-input.js';
-import { chordsFor, noteCount, pressKey, startState } from './wait-mode.js';
+import { chordsFor, firstChordFrom, noteCount, pressKey, startState } from './wait-mode.js';
 
 /** @returns {import('./music.js').HandNote} */
 const note = (/** @type {number} */ midi, /** @type {number} */ time, hand = 'right') =>
@@ -81,6 +81,30 @@ describe('pressKey', () => {
 	it('ignores keys after the end', () => {
 		const end = play(chords, [60, 64, 67]).state;
 		expect(pressKey(chords, end, 60).state).toBe(end);
+	});
+});
+
+describe('starting in the middle of a song', () => {
+	const chords = chordsFor([note(60, 0), note(62, 1), note(64, 2), note(65, 3)], 'both');
+
+	it('begins with the first chord at or after the position', () => {
+		expect([0, 0.5, 1, 2.5].map((time) => firstChordFrom(chords, time))).toEqual([0, 1, 1, 3]);
+	});
+
+	it('includes a chord that is a moment earlier because of rounding', () => {
+		expect(firstChordFrom(chords, 2.001)).toBe(2);
+	});
+
+	it('begins at the beginning if no chord follows', () => {
+		expect(firstChordFrom(chords, 3.5)).toBe(0);
+	});
+
+	it('only counts the notes from there', () => {
+		let state = startState(2);
+		for (const key of [64, 1, 65]) state = pressKey(chords, state, key).state;
+		expect(state.index).toBe(chords.length);
+		expect(state.firstTry).toBe(1);
+		expect(noteCount(chords.slice(2))).toBe(2);
 	});
 });
 

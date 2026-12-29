@@ -36,10 +36,16 @@ export function getAudioContext() {
 		});
 		limiter.connect(master);
 	}
-	if (context.state === 'suspended') {
-		context.resume();
+	// Safari on iPad also knows «interrupted», e.g. after a call
+	if (context.state !== 'running') {
+		context.resume().catch(() => {}); // not allowed yet, the next click tries again
 	}
 	return context;
+}
+
+/** Clock of the sound in seconds. It stands still until the sound has started and while it is interrupted. */
+export function audioTime() {
+	return context?.currentTime ?? 0;
 }
 
 /** @param {number} volume 0..1 */
