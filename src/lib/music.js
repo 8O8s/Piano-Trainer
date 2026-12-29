@@ -127,20 +127,35 @@ export function assignHands(notes) {
 }
 
 /**
+ * Notes with times relative to the first one, so that they start at 0.
+ * @template {Note} T
+ * @param {T[]} notes
+ * @returns {{ notes: T[], duration: number, start: number }} `start` is the song time of the first note
+ */
+export function sectionOf(notes) {
+	if (notes.length === 0) return { notes: [], duration: 0, start: 0 };
+
+	let start = Infinity;
+	let end = 0;
+	for (const { time, duration } of notes) {
+		start = Math.min(start, time);
+		end = Math.max(end, time + duration);
+	}
+	return {
+		notes: notes.map((n) => ({ ...n, time: n.time - start })),
+		duration: end - start,
+		start
+	};
+}
+
+/**
  * Notes of one stage with times relative to the stage's first note.
  * @template {Note} T
  * @param {T[]} notes
  * @param {Stage} stage
- * @returns {{ notes: T[], duration: number, start: number }} `start` is the song time of the first note
  */
 export function notesForStage(notes, stage) {
-	const inStage = notes.filter((n) => n.bar >= stage.startBar && n.bar <= stage.endBar);
-	if (inStage.length === 0) return { notes: [], duration: 0, start: 0 };
-
-	const start = Math.min(...inStage.map((n) => n.time));
-	const shifted = inStage.map((n) => ({ ...n, time: n.time - start }));
-	const duration = Math.max(...shifted.map((n) => n.time + n.duration));
-	return { notes: shifted, duration, start };
+	return sectionOf(notes.filter((n) => n.bar >= stage.startBar && n.bar <= stage.endBar));
 }
 
 /** White key (0 = C .. 6 = H) of each pitch class; black keys are written as sharps. */

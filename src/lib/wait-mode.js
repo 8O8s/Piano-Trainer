@@ -39,9 +39,25 @@ export function chordsFor(notes, hand) {
 	return chords;
 }
 
-/** @returns {WaitState} */
-export function startState() {
-	return { index: 0, hits: [], mistakes: 0, firstTry: 0 };
+/**
+ * Where to start when practising from a certain place in the song; at the beginning if no
+ * chord follows.
+ * @param {Chord[]} chords
+ * @param {number} time
+ */
+export function firstChordFrom(chords, time) {
+	return Math.max(
+		0,
+		chords.findIndex((chord) => chord.time >= time - CHORD_WINDOW)
+	);
+}
+
+/**
+ * @param {number} [index] Chord to start with
+ * @returns {WaitState}
+ */
+export function startState(index = 0) {
+	return { index, hits: [], mistakes: 0, firstTry: 0 };
 }
 
 /**
