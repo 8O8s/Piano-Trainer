@@ -514,7 +514,7 @@ Hierzu gehören zusätzliche Funktionen und technische Verbesserungen am Prototy
     ![Ganzer Song mit Regler, mitlaufender Piano-Roll und markierter Etappe in der Liste](docs/04-prototype/erweiterungen/ganzer-song.png)
   - *Code:* [`playback.js`](src/lib/playback.js) (`stageStarts`, `windowLength`, `splitNotes`, `nextPortion`), [`songs/[id]/+page.svelte`](src/routes/songs/%5Bid%5D/+page.svelte) (`planSound`, `followSound`, `moveTo`), [`SongPosition.svelte`](src/lib/components/SongPosition.svelte), [`PianoRoll.svelte`](src/lib/components/PianoRoll.svelte), [`SheetView.svelte`](src/lib/components/SheetView.svelte)
   - *Tests:* 23 Unit-Tests in [`playback.test.js`](src/lib/playback.test.js), ausführbar mit `npm run test`. Zusätzlich lief ein Test-Song mit 27 Etappen (3 Minuten) in Chrome bis zum Schluss: Jeder der 1080 Töne wurde genau einmal und zur richtigen Zeit geplant, und kein Bild kam verspätet (60 pro Sekunde).
-  - *Umsetzung:* Issue [#58](https://github.com/8O8s/Piano-Trainer/issues/58), [PR #@PR@](https://github.com/8O8s/Piano-Trainer/pull/@PR@)
+  - *Umsetzung:* Issue [#58](https://github.com/8O8s/Piano-Trainer/issues/58), [PR #59](https://github.com/8O8s/Piano-Trainer/pull/59)
 - **Bezug zur Evaluation:** Nein.
 
 ### 4.2 Weitere Erweiterungen
