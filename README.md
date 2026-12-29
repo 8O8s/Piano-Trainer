@@ -1,12 +1,5 @@
 # Projektdokumentation - Piano-Trainer
 
-<!--
-  ENTWURF – vorbefüllt aus Übung 8, 9 und 10.
-  Kommentare wie dieser (<!-- ... -->) werden auf GitHub NICHT angezeigt.
-  Sie sind Arbeitshinweise für dich. Vor der Abgabe alle «TODO»-Kommentare abarbeiten und löschen.
-  Reihenfolge, Nummerierung und Kapitelnamen NICHT verändern (Vorgabe der Dozierenden).
--->
-
 ## Projektübersicht & Zugänge
 
 | Angabe | Inhalt |
@@ -16,15 +9,13 @@
 | GitHub-Repository | [github.com/8O8s/Piano-Trainer](https://github.com/8O8s/Piano-Trainer) (öffentlich) |
 | Aktuelle App | [kevins-piano-trainer.netlify.app](https://kevins-piano-trainer.netlify.app/) |
 | Getestete Version | [v1.0-evaluation](https://github.com/8O8s/Piano-Trainer/tree/v1.0-evaluation) (Commit `62303d3`) |
-| Testzugänge | Nicht erforderlich <!-- TODO: anpassen, falls du ein Login einbaust --> |
-| Figma / Referenz-Mockup | [Piano-Trainer-Mockup (Figma)](https://www.figma.com/proto/5hwMjN6AA9EB78zNbcKmln/Piano-Trainer-Mockup?node-id=1-287) <!-- TODO: prüfen, dass der Link ohne Login für alle sichtbar ist --> |
-| Weitere Artefakte [Optional] | _[z. B. GitHub-Projektboard, User Journey Map als Bild in `docs/`]_ |
+| Testzugänge | Nicht erforderlich |
+| Figma / Referenz-Mockup | [Piano-Trainer-Mockup (Figma)](https://www.figma.com/proto/5hwMjN6AA9EB78zNbcKmln/Piano-Trainer-Mockup?node-id=1-287) |
+| Weitere Artefakte [Optional] | [Übung 8: Ideenfindung](docs/01-understand/uebung-08-ideenfindung.pdf), [Übung 9: Personas, Skizzen und User Journey Map](docs/02-sketch/uebung-09-personas-sketch-journey.pdf), [Übung 10: UI-Mockup](docs/03-decide/uebung-10-ui-mockup.pdf), [KI-Log](docs/ki-einsatz.md) |
 
 > **Zugriff:** Stellt sicher, dass alle Dozierenden auf das Repository, die App und die verlinkten Artefakte zugreifen können.
 
 > **Testzugänge:** Verwendet eigens eingerichtete Testkonten mit unkritischen Daten. Bei einem öffentlichen Repository gebt ihr hier nur den vereinbarten Bereitstellungsweg an. Persönliche Passwörter, API-Schlüssel und andere Geheimnisse dürfen nicht im Repository stehen.
-
-<!-- Zentrale Projektlinks ausschliesslich in der Projektübersicht pflegen. Spezifische Nachweise wie Codestellen oder Testprotokolle direkt im jeweiligen Fachkapitel verlinken. -->
 
 ## Inhaltsverzeichnis
 
@@ -184,7 +175,7 @@ Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Und
   | ![Mockup der Import-Page mit Upload-Feld](docs/03-decide/mockup-import.png) | ![Mockup der Songpage mit Notenblatt und Klaviatur](docs/03-decide/mockup-songpage.png) |
   | Nur das Upload-Feld. Eine MIDI-Datei lässt sich auswählen oder hineinziehen. | Titel des Songs, darunter das Notenblatt und die Klaviatur. |
 
-  Wie sich die fertige App vom Mockup unterscheidet, steht in Kap. 3.4.1.
+  Das Bild der Kachel «Never see me again» wurde nachträglich aus Lizenzgründen ersetzt (Kap. 7). Wie sich die fertige App vom Mockup unterscheidet, steht in Kap. 3.4.1.
 
   **Designentscheide (Übung 10):**
   - *Desktop statt Mobile:* Die App wird am Klavier auf Laptop oder Tablet genutzt. Ein Smartphone ist zu klein, um Notenblatt und Klaviatur gleichzeitig lesbar anzuzeigen. Zudem ist der Anschluss eines Pianos per USB-MIDI geplant.
@@ -519,7 +510,7 @@ Hierzu gehören beispielsweise zusätzliche Methoden, Planungs- und Analyseartef
 #### 4.2.1 Eigener Agent-Skill `issue-umsetzen`
 - **Beschreibung & Nutzen:** Der Skill legt fest, wie der KI-Agent ein GitHub-Issue umsetzt: Issue → Branch → Plan → Umsetzung → Selbstprüfung → Pull Request → Entwurf fürs KI-Log → Stopp. Dadurch läuft jede Umsetzung gleich ab, und Freigabe, Test und Merge bleiben bei mir. Ein kurzer Prompt wie «Setze Issue #30 um» genügt.
 - **Abgrenzung zum Mindestumfang:** Die KI-Deklaration (Kap. 6) verlangt, den KI-Einsatz zu beschreiben. Der Skill geht darüber hinaus: Er ist eine wiederverwendbare Anleitung im Repository, die den Ablauf steuert.
-- **Umsetzung:** Den Entwurf hat Claude (claude.ai) nach meinen Vorgaben geschrieben, ich habe ihn geprüft und angepasst. Eingesetzt wurde er ab Issue #2 bei 16 Issues. Der ganze Ablauf mit Aufgabenverteilung steht in Kap. 6.2.
+- **Umsetzung:** Den Entwurf hat Claude (claude.ai) nach meinen Vorgaben geschrieben, ich habe ihn geprüft und übernommen. Eingesetzt wurde er ab Issue #2 bei 16 Issues. Der ganze Ablauf mit Aufgabenverteilung steht in Kap. 6.2.
 - **Nachweise:**
   - *Screenshot:* [PR #43](https://github.com/8O8s/Piano-Trainer/pull/43) mit der vom Skill vorgegebenen Gliederung: Bezug zum Issue, umgesetzte Punkte und geprüfte Akzeptanzkriterien.
 
@@ -562,10 +553,6 @@ Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im 
 
 > **Hinweis:** Dokumentiert den KI-Einsatz im gesamten Projekt, einschliesslich der Implementierung und eines allfälligen Einsatzes von KI-Agenten (Agentic Coding). Beschreibt die tatsächlich praktizierte Arbeitsweise. Falls keine KI eingesetzt wurde, gebt dies ausdrücklich an; die Unterkapitel 6.1–6.3 können dann entfallen.
 
-<!-- TODO: Ab sofort laufend in docs/ki-einsatz.md festhalten (Datum, Tool/Modell, Aufgabe, was übernommen/geändert/verworfen wurde).
-     Die Dozierenden wollen konkrete Situationen: eine, in der KI gut funktioniert hat, und eine, in der sie versagt hat, und wie du reagiert hast.
-     Auch KI-Unterstützung bei der Dokumentation (z. B. dieser Entwurf mit Claude) gehört hierher. -->
-
 ### 6.1 KI-Tools
 - **Eingesetzte Tools**:
 
@@ -576,12 +563,12 @@ Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im 
   | GitHub Copilot (Agent-Modus) | Nur zu Beginn: erste Fassung von `AGENTS.md` |
 
 - **Zweck & Umfang**: Der KI-Anteil ist hoch. Die einzelnen Einsätze sind mit Datum, Aufgabe und Ergebnis im [KI-Log](docs/ki-einsatz.md) festgehalten.
-  - *Code:* Auf dem Grundgerüst von `npx sv create` hat Claude Code den Anwendungscode geschrieben, von der Navbar (#1) bis zur Notenansicht (#31).
+  - *Code:* Auf dem Grundgerüst von `npx sv create` hat Claude Code den Anwendungscode geschrieben, von der Navbar (#1) bis zum Warte-Modus (#32) und zur visuellen Überarbeitung (#34).
   - *Issues:* Die Texte der Issues #1 bis #8 und der Verbesserungen aus der Evaluation hat Claude entworfen, #40 hat Claude Code erstellt.
-  - *Dokumentation:* Claude hat die README-Vorlage mit Inhalten aus meinen Übungen 8 bis 10 vorbefüllt und Kap. 3.5 aus meinen Testunterlagen entworfen. Claude Code hat Kap. 3.4.1, 3.4.2, das Vorher/Nachher in Kap. 3.5 und Kap. 6.1 und 6.2 geschrieben und die Screenshots der App erstellt.
+  - *Dokumentation:* Claude hat die README-Vorlage mit Inhalten aus meinen Übungen 8 bis 10 vorbefüllt und Kap. 3.5 aus meinen Testunterlagen entworfen. Claude Code hat Kap. 3.4.1, 3.4.2, das Vorher/Nachher in Kap. 3.5 und die Kap. 4, 5, 6.1, 6.2 und 7 geschrieben, Kap. 2 und 3.1 bis 3.3 ergänzt und die Screenshots der App erstellt. Kap. 6.3 beruht auf meinem eigenen Text. Claude Code hat ihn sprachlich überarbeitet und die zwei Beispiele aus dem KI-Log ergänzt.
 
 - **Eigene Leistung (Abgrenzung):**
-  - *Konzept:* Problemraumanalyse, Personas, Crazy 8s, Skizzen und User Journey Map stammen aus meinen Übungsabgaben. Das Figma-Mockup habe ich ohne KI-Funktionen erstellt.
+  - *Konzept:* Problemraumanalyse, Personas, Crazy 8s, Skizzen und User Journey Map stammen aus meinen Übungsabgaben. Das Figma-Mockup habe ich ohne KI-Funktionen erstellt. Nachträglich hat Claude Code in den Bildern davon ein Foto ersetzt und Noten abgedeckt (Kap. 7).
   - *Evaluation:* Ich habe beide Tests selbst geplant und durchgeführt. Die Ideen für Verbesserungen stammen aus den Tests und meiner eigenen Liste.
   - *Betrieb:* Datenbank in MongoDB Atlas, Netlify-Site und Zugangsdaten habe ich selbst eingerichtet und einen Formatfehler in `DB_URI` behoben, auf den der Agent hingewiesen hatte.
   - *Entscheide und Abnahme:* Ich habe die Pläne freigegeben und die Funktionen im Browser und auf dem iPad geprüft.
@@ -613,7 +600,14 @@ Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im 
   - *Lizenzen:* Die direkt eingebundenen Pakete stehen unter MIT (SvelteKit, Svelte, Vite, `@tonejs/midi` u. a.) oder Apache 2.0 (`mongodb`). Im Repository liegen keine MIDI-Dateien. Einen urheberrechtlich geschützten Song im Live-Katalog hat der Agent gemeldet, ich habe ihn entfernt.
 
 ### 6.3 Reflexion
-_[Nutzen, Grenzen, Risiken/Qualitätssicherung; konkret statt allgemein, inkl. Fehlschläge]_
+- **Nutzen:** Ich habe gelernt, wie man mit GitHub arbeitet: Issues erstellen, Pull Requests prüfen und mergen. Ebenso habe ich gelernt, wie man mit KI arbeitet, also mit Prompts, Skills und Kontext.
+  - *Gut funktioniert:* Beim Testen von Issue #29 fiel dem Agenten auf, dass der Fortschrittsbalken im Katalog bei kurzen Songtiteln fast verschwindet. Das gehörte nicht zu seinem Auftrag. Er meldete es, und ich liess daraus ein eigenes Issue erstellen ([#40](https://github.com/8O8s/Piano-Trainer/issues/40)).
+- **Grenzen:** Mit dem Programmieren selbst musste ich mich nicht beschäftigen. Ohne KI könnte ich eine solche App nicht allein aufbauen. Das Ergebnis passte auch nicht auf Anhieb: Nach den acht ursprünglich geplanten Issues kamen neun weitere dazu (#28 bis #35 und #40), bis ich mit dem Endprodukt zufrieden war.
+  - *Fehlschlag:* Auf dem iPad waren die drei Buttons für den Etappen-Status leer, der Text erschien erst beim Antippen. Der Agent hatte das nicht bemerkt, weil er nicht auf einem iPad testen kann. Ich fand den Fehler beim eigenen Test, meldete ihn und prüfte die Korrektur wieder auf dem iPad ([PR #37](https://github.com/8O8s/Piano-Trainer/pull/37)).
+- **Risiken und Qualitätssicherung:** Damit der Agent nicht am Ziel vorbei arbeitet, habe ich drei Kontrollen eingebaut:
+  - *Kleine Schritte:* Die Arbeit war in Issues aufgeteilt, die ich einzeln umsetzen liess.
+  - *Freigabe vor der Umsetzung:* Im Skill habe ich festgelegt, dass der Agent zuerst seinen Plan erläutert und erst nach meiner Freigabe beginnt.
+  - *Eigener Test:* Nach der Umsetzung jedes Issues habe ich die App selbst im Browser und auf dem iPad geprüft.
 
 ## 7. Anhang [Optional]
 
@@ -631,10 +625,17 @@ _[Nutzen, Grenzen, Risiken/Qualitätssicherung; konkret statt allgemein, inkl. F
   | Datenbank-Treiber `mongodb` | [GitHub](https://github.com/mongodb/node-mongodb-native) | Apache 2.0 |
   | Framework: `svelte`, `@sveltejs/kit`, `@sveltejs/adapter-netlify`, `@sveltejs/vite-plugin-svelte` | [GitHub](https://github.com/sveltejs) | MIT |
   | Build und Tests: `vite`, `vitest` | [Vite](https://github.com/vitejs/vite), [Vitest](https://github.com/vitest-dev/vitest) | MIT |
-  | Logo, Symbole, Notenzeichnung und gestaltete Deckbilder in der App | Für dieses Projekt als SVG oder Text erstellt, mit KI-Unterstützung (Kap. 6) | Keine fremden Vorlagen |
+  | Logo der App | Als SVG neu gezeichnet, mit KI-Unterstützung (Kap. 6). Vorlage war das Klaviersymbol aus dem Mockup (siehe unten). | Siehe Klaviersymbol im Mockup |
+  | Symbole, Notenzeichnung und gestaltete Deckbilder in der App | Für dieses Projekt als SVG oder Text erstellt, mit KI-Unterstützung (Kap. 6) | Keine fremden Vorlagen |
   | Favicon (Svelte-Logo) | Aus dem Grundgerüst von `npx sv create`, [Svelte](https://github.com/sveltejs) | Logo des Svelte-Projekts |
   | Schriften | Systemschriften und Georgia des jeweiligen Geräts | Keine Schriftdateien eingebunden |
-  | Bilder in den Song-Kacheln des Mockups (Kap. 3.3) | _[Quelle ergänzen]_ | _[Lizenz ergänzen]_ |
+  | Mockup, Kachel «Ballade no. 1»: Gemälde «Mount St Michael, Cornwall» von Clarkson Stanfield, 1830 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Clarkson_Stanfield_-_Mount_St_Michael,_Cornwall_-_Google_Art_Project.jpg) | Gemeinfrei (Public Domain) |
+  | Mockup, Kachel «Liebestraum no. 3»: Gemälde, signiert «G. Clairin» | Aus dem Internet heruntergeladen, genaue Quelle und Titel nicht mehr bekannt | Vermutlich gemeinfrei: Die Signatur deutet auf [Georges Clairin](https://en.wikipedia.org/wiki/Georges_Clairin) (1843–1919) hin. |
+  | Mockup, Klaviersymbol in der Navbar | [pngtree](https://pngtree.com/), Datei «piano-icon-vector» Nr. 5941830 | Nutzungsbedingungen von pngtree |
+  | Mockup, Kachel «Never see me again»: [Abendlandschaft mit Schaukel](docs/03-decide/mockup-kachel-abendlandschaft.jpg) | Von Claude Code für dieses Projekt gezeichnet | Keine fremde Vorlage. Ersetzt ein heruntergeladenes Foto mit ungeklärten Rechten. |
+  | Mockup, Klaviatur und Notenausschnitte zu «Liebestraum no. 3» und «Ballade no. 1» auf den Songpages | Aus dem Internet heruntergeladen, Quelle nicht mehr bekannt | Lizenz der Grafiken nicht geklärt, die beiden Musikstücke sind gemeinfrei. Nur im Mockup verwendet, nicht in der App. |
+
+  *Nachträgliche Änderung am Mockup:* Im [PDF von Übung 10](docs/03-decide/uebung-10-ui-mockup.pdf) und im Bild der Landing Page (Kap. 3.3) ist das Foto der Kachel «Never see me again» ersetzt. Im PDF sind zudem die Noten dieses urheberrechtlich geschützten Songs abgedeckt. Beides weicht darum von der ursprünglichen Abgabe ab.
 
 - **Testskript & Materialien:** [Testkonzept mit Aufgaben](docs/05-validate/testkonzept.pdf)
 - **Rohdaten/Auswertung:** [Protokoll P1](docs/05-validate/protokoll-p1.md), [Protokoll P2](docs/05-validate/protokoll-p2.md), Auswertung in [Kap. 3.5](#35-validate)
