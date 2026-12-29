@@ -175,7 +175,7 @@ Die Durchführung erfolgt phasenbasiert in Anlehnung an einen Design Sprint (Und
   | ![Mockup der Import-Page mit Upload-Feld](docs/03-decide/mockup-import.png) | ![Mockup der Songpage mit Notenblatt und Klaviatur](docs/03-decide/mockup-songpage.png) |
   | Nur das Upload-Feld. Eine MIDI-Datei lässt sich auswählen oder hineinziehen. | Titel des Songs, darunter das Notenblatt und die Klaviatur. |
 
-  Wie sich die fertige App vom Mockup unterscheidet, steht in Kap. 3.4.1.
+  Das Bild der Kachel «Never see me again» wurde nachträglich aus Lizenzgründen ersetzt (Kap. 7). Wie sich die fertige App vom Mockup unterscheidet, steht in Kap. 3.4.1.
 
   **Designentscheide (Übung 10):**
   - *Desktop statt Mobile:* Die App wird am Klavier auf Laptop oder Tablet genutzt. Ein Smartphone ist zu klein, um Notenblatt und Klaviatur gleichzeitig lesbar anzuzeigen. Zudem ist der Anschluss eines Pianos per USB-MIDI geplant.
@@ -568,7 +568,7 @@ Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im 
   - *Dokumentation:* Claude hat die README-Vorlage mit Inhalten aus meinen Übungen 8 bis 10 vorbefüllt und Kap. 3.5 aus meinen Testunterlagen entworfen. Claude Code hat Kap. 3.4.1, 3.4.2, das Vorher/Nachher in Kap. 3.5 und die Kap. 4, 5, 6.1, 6.2 und 7 geschrieben, Kap. 2 und 3.1 bis 3.3 ergänzt und die Screenshots der App erstellt. Kap. 6.3 beruht auf meinem eigenen Text. Claude Code hat ihn sprachlich überarbeitet und die zwei Beispiele aus dem KI-Log ergänzt.
 
 - **Eigene Leistung (Abgrenzung):**
-  - *Konzept:* Problemraumanalyse, Personas, Crazy 8s, Skizzen und User Journey Map stammen aus meinen Übungsabgaben. Das Figma-Mockup habe ich ohne KI-Funktionen erstellt.
+  - *Konzept:* Problemraumanalyse, Personas, Crazy 8s, Skizzen und User Journey Map stammen aus meinen Übungsabgaben. Das Figma-Mockup habe ich ohne KI-Funktionen erstellt. Nachträglich hat Claude Code in den Bildern davon ein Foto ersetzt und Noten abgedeckt (Kap. 7).
   - *Evaluation:* Ich habe beide Tests selbst geplant und durchgeführt. Die Ideen für Verbesserungen stammen aus den Tests und meiner eigenen Liste.
   - *Betrieb:* Datenbank in MongoDB Atlas, Netlify-Site und Zugangsdaten habe ich selbst eingerichtet und einen Formatfehler in `DB_URI` behoben, auf den der Agent hingewiesen hatte.
   - *Entscheide und Abnahme:* Ich habe die Pläne freigegeben und die Funktionen im Browser und auf dem iPad geprüft.
@@ -632,7 +632,10 @@ Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im 
   | Mockup, Kachel «Ballade no. 1»: Gemälde «Mount St Michael, Cornwall» von Clarkson Stanfield, 1830 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Clarkson_Stanfield_-_Mount_St_Michael,_Cornwall_-_Google_Art_Project.jpg) | Gemeinfrei (Public Domain) |
   | Mockup, Kachel «Liebestraum no. 3»: Gemälde, signiert «G. Clairin» | Aus dem Internet heruntergeladen, genaue Quelle und Titel nicht mehr bekannt | Vermutlich gemeinfrei: Die Signatur deutet auf [Georges Clairin](https://en.wikipedia.org/wiki/Georges_Clairin) (1843–1919) hin. |
   | Mockup, Klaviersymbol in der Navbar | [pngtree](https://pngtree.com/), Datei «piano-icon-vector» Nr. 5941830 | Nutzungsbedingungen von pngtree |
-  | Mockup, Kachel «Never see me again» (Foto), Klaviatur und Notenausschnitte auf den Songpages | Aus dem Internet heruntergeladen, Quelle nicht mehr bekannt | Nicht geklärt. Nur im Mockup verwendet, nicht in der App. |
+  | Mockup, Kachel «Never see me again»: [Abendlandschaft mit Schaukel](docs/03-decide/mockup-kachel-abendlandschaft.jpg) | Von Claude Code für dieses Projekt gezeichnet | Keine fremde Vorlage. Ersetzt ein heruntergeladenes Foto mit ungeklärten Rechten. |
+  | Mockup, Klaviatur und Notenausschnitte zu «Liebestraum no. 3» und «Ballade no. 1» auf den Songpages | Aus dem Internet heruntergeladen, Quelle nicht mehr bekannt | Lizenz der Grafiken nicht geklärt, die beiden Musikstücke sind gemeinfrei. Nur im Mockup verwendet, nicht in der App. |
+
+  *Nachträgliche Änderung am Mockup:* Im [PDF von Übung 10](docs/03-decide/uebung-10-ui-mockup.pdf) und im Bild der Landing Page (Kap. 3.3) ist das Foto der Kachel «Never see me again» ersetzt. Im PDF sind zudem die Noten dieses urheberrechtlich geschützten Songs abgedeckt. Beides weicht darum von der ursprünglichen Abgabe ab.
 
 - **Testskript & Materialien:** [Testkonzept mit Aufgaben](docs/05-validate/testkonzept.pdf)
 - **Rohdaten/Auswertung:** [Protokoll P1](docs/05-validate/protokoll-p1.md), [Protokoll P2](docs/05-validate/protokoll-p2.md), Auswertung in [Kap. 3.5](#35-validate)
