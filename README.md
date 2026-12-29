@@ -55,11 +55,11 @@ Viele Menschen möchten Klavier spielen lernen, um ihre eigenen Lieblingsstücke
 ## 2. Lösungsidee
 Der Piano-Trainer ist eine Web-App, mit der man Klavier mit den eigenen Lieblingsstücken lernt. Statt auf einen fixen, oft kostenpflichtigen Song-Katalog angewiesen zu sein, importiert man MIDI-Dateien der Stücke, die man spielen möchte. Die App zeigt dazu die Noten und eine virtuelle Klaviatur an, die die zu spielenden Tasten hervorhebt.
 
-- **Hauptworkflow:** Song importieren → Angaben prüfen und speichern → im Katalog auf «Üben» klicken → in Etappen üben → Etappe auf «kann ich» setzen. Sind alle Etappen gelernt, ist der Song geschafft.
+- **Hauptworkflow:** Song importieren → Angaben prüfen und speichern → im Katalog auf «Üben» klicken → in Etappen üben → Etappe auf «kann ich» setzen → gelernte Etappen im ganzen Song zusammensetzen. Sind alle Etappen gelernt, ist der Song geschafft.
 - **Kernfunktionalität:**
   - **Song importieren:** MIDI-Datei per Drag & Drop oder Dateiauswahl hochladen; der Song wird gespeichert und erscheint im Katalog.
   - **Katalog verwalten:** Alle importierten Songs anzeigen, Angaben (Titel, Komponist/Interpret, …) bearbeiten und Songs löschen.
-  - **Song üben:** Übungsseite mit Piano-Roll oder Noten oben und Klaviatur unten. Das Stück ist in Etappen à 4 Takte aufgeteilt.
+  - **Song üben:** Übungsseite mit Piano-Roll oder Noten oben und Klaviatur unten. Das Stück ist in Etappen à 4 Takte aufgeteilt und lässt sich auch als ganzer Song üben.
   - **Fortschritt festhalten:** Jede Etappe hat einen Status (offen, am Üben, kann ich). Katalog und Startseite zeigen, wie viele Etappen gelernt sind.
   - **Weiter lernen:** Zuletzt geübte Songs auf der Startseite, Wiedereinstieg mit einem Klick.
 - **Annahmen [Optional]:**
@@ -223,9 +223,9 @@ Beschreibt die Gestaltung und Interaktion.
   | Katalog (`/katalog`) | Alle Songs mit Lernfortschritt | Navbar, nach dem Speichern oder Löschen |
   | Import (`/import`) | MIDI-Datei auswählen oder hineinziehen | Navbar |
   | Song bearbeiten (`/songs/[id]/bearbeiten`) | Angaben anpassen, Song löschen | Katalog, Übungsseite, automatisch nach dem Import |
-  | Übungsseite (`/songs/[id]`) | Song in Etappen üben, Status setzen | «Üben» im Katalog, Kachel auf der Startseite |
+  | Übungsseite (`/songs/[id]`) | Song in Etappen oder als Ganzes üben, Status setzen | «Üben» im Katalog, Kachel auf der Startseite |
 
-  *Hauptweg:* Song importieren → Angaben prüfen und speichern → im Katalog auf «Üben» → Etappe üben → Etappe auf «kann ich» setzen → nächste Etappe.
+  *Hauptweg:* Song importieren → Angaben prüfen und speichern → im Katalog auf «Üben» → Etappe üben → Etappe auf «kann ich» setzen → nächste Etappe → ganzer Song.
 
   *Abweichungen vom Mockup:*
   - *Neue Seite «Song bearbeiten»:* Der Titel wird beim Import aus dem Dateinamen übernommen und stimmt oft nicht. Darum öffnet sich nach dem Import direkt das Formular.
@@ -294,7 +294,7 @@ Beschreibt die Gestaltung und Interaktion.
     - [Dense AI agent dashboard](https://www.inspora.design/posts/dense-ai-agent-dashboard): dunkler Grund, farbige Balken und klare Positionslinie für die Übungsseite
     - [Artistic daily timer](https://www.inspora.design/posts/artistic-daily-timer): Bildfläche mit Skala darunter für die Song-Kacheln
     - [Glassmorphic menus](https://www.inspora.design/posts/glassmorphic-menus): dezentes Milchglas für die Steuerleiste
-  - **Üben in Etappen à 4 Takten:** Der Song wird beim Import automatisch aufgeteilt. Setzt man eine Etappe auf «kann ich», wählt die App die nächste offene aus. So ist ohne Lehrperson klar, wie es weitergeht.
+  - **Üben in Etappen à 4 Takten:** Der Song wird beim Import automatisch aufgeteilt. Setzt man eine Etappe auf «kann ich», wählt die App die nächste offene aus. So ist ohne Lehrperson klar, wie es weitergeht. Über der Liste steht «Ganzer Song», um die gelernten Etappen zusammenzusetzen. Einen eigenen Status hat er nicht, denn der Fortschritt ergibt sich aus den Etappen.
   - **Status nicht nur über die Farbe:** «offen», «am Üben» und «kann ich» haben je eine Farbe, ein Symbol und einen Text. Sie sind damit auch bei einer Farbsehschwäche unterscheidbar. Aus dem gleichen Grund haben die Balken der linken Hand zusätzlich eine dunkle Linie.
   - **Rückmeldung bei jeder Aktion:** Während Import, Speichern und Löschen zeigt der Button den Vorgang an (z. B. «Wird importiert …») und ist gesperrt. Danach folgt eine Erfolgsmeldung oder eine verständliche Fehlermeldung. Eingaben im Formular bleiben bei Fehlern erhalten.
   - **Fehler vermeiden:** Eine falsche Datei wird sofort beim Auswählen gemeldet. Vor dem Löschen fragt die App nach: «Diesen Song wirklich löschen? Der Lernfortschritt geht verloren.»
@@ -310,9 +310,9 @@ Fasst die technische Realisierung zusammen.
 - **Vorgehen bei der Implementierung:** Grundgerüst mit `npx sv create`, danach `AGENTS.md` mit Projektkontext und Arbeitsregeln angelegt. Die Anforderungen wurden in 8 GitHub-Issues mit Akzeptanzkriterien aufgeteilt (Layout → Katalog → Deployment → Import → Bearbeiten/Löschen → Übungsseite → Etappen-Status → Startseite) und der Reihe nach umgesetzt. Jedes Issue: eigener Branch, Plan vorab freigeben, Umsetzung in kleinen Commits, Selbstprüfung (Build, Akzeptanzkriterien), Pull Request mit Testanleitung, Prüfung und Merge durch mich. Dieser Ablauf ist als Agent-Skill `issue-umsetzen` festgehalten (`.agents/skills/issue-umsetzen/SKILL.md`). Das Deployment wurde früh eingerichtet (Issue #3), jeder Merge auf `main` wird automatisch auf Netlify veröffentlicht. Für Details zum KI-Einsatz siehe Kap. 6.
 - **Struktur & Komponenten:**
   - Routen: `/` (Startseite «Weiter lernen» + Import), `/katalog` (alle Songs mit Fortschritt), `/import` (MIDI-Import), `/songs/[id]` (Übungsseite), `/songs/[id]/bearbeiten` (Bearbeiten/Löschen), `/songs/[id]/cover` (liefert das Deckbild), eigene deutsche Fehlerseite (`+error.svelte`).
-  - Komponenten (`src/lib/components/`): `Navbar`, `MidiImportForm` (Dateiauswahl und Drag & Drop, auf Startseite und Import-Seite verwendet), `SongCard`, `SongCover` (eigenes oder gestaltetes Deckbild), `CoverField` (Bild wählen), `ProgressBar` (Etappen-Skala), `StaffOrnament` (gezeichnete Notenzeile), `StageStatus`, `PracticeControls` (Steuerung der Übungsseite), `WaitPanel` (Warte-Modus und Klavier verbinden), `PianoRoll`, `SheetView` (Notenansicht), `Keyboard`.
+  - Komponenten (`src/lib/components/`): `Navbar`, `MidiImportForm` (Dateiauswahl und Drag & Drop, auf Startseite und Import-Seite verwendet), `SongCard`, `SongCover` (eigenes oder gestaltetes Deckbild), `CoverField` (Bild wählen), `ProgressBar` (Etappen-Skala), `StaffOrnament` (gezeichnete Notenzeile), `StageStatus`, `PracticeControls` (Steuerung der Übungsseite), `SongPosition` (Stelle im ganzen Song), `WaitPanel` (Warte-Modus und Klavier verbinden), `PianoRoll`, `SheetView` (Notenansicht), `Keyboard`.
   - Gestaltung (`src/lib/styles/`): `tokens.css` legt Farben, Schriften, Abstände, Radien, Schatten und Animationszeiten als CSS-Variablen fest, für die hellen Seiten und die dunkle «Bühne». `base.css` enthält gemeinsame Stile wie Knöpfe, Meldungen und Tastaturfokus.
-  - Server-Code (`src/lib/server/`): `db.js` (alle Datenbankzugriffe), `midi.js` (MIDI einlesen, Etappen bilden), `validation.js` (Formularprüfung). Gemeinsame Hilfsfunktionen für Browser und Server in `src/lib/music.js`, Ton in `src/lib/audio.js`, Laden der Klaviertöne in `src/lib/piano-samples.js`. Warte-Modus in `src/lib/wait-mode.js` (reine Vergleichslogik mit Tests) und `src/lib/midi-input.js` (Verbindung zum Klavier).
+  - Server-Code (`src/lib/server/`): `db.js` (alle Datenbankzugriffe), `midi.js` (MIDI einlesen, Etappen bilden), `validation.js` (Formularprüfung). Gemeinsame Hilfsfunktionen für Browser und Server in `src/lib/music.js`, Ton in `src/lib/audio.js`, Laden der Klaviertöne in `src/lib/piano-samples.js`. Üben des ganzen Songs in `src/lib/playback.js` (reine Hilfsfunktionen mit Tests). Warte-Modus in `src/lib/wait-mode.js` (reine Vergleichslogik mit Tests) und `src/lib/midi-input.js` (Verbindung zum Klavier).
 - **Daten & Schnittstellen:**
   - Eine Collection `songs` in der Datenbank `piano-trainer`. Ein Dokument enthält Titel, Komponist/Interpret, Quelle, Lizenz, `createdAt`, `updatedAt`, `lastPracticedAt`, die Noten (`notes`: Tonhöhe, Startzeit, Dauer, Anschlagstärke, Spur, Takt) und die Etappen (`stages`: Nummer, Start- und Endtakt, Status `offen` / `am-ueben` / `kann-ich`). Fortschritt und Lernstand stehen damit direkt im Song.
   - Deckbilder liegen in einer eigenen Collection `covers`. Der Song enthält nur `coverUpdatedAt`, damit der Katalog die Bilder nicht mit den Songdaten lädt.
@@ -434,7 +434,7 @@ Hierzu gehören zusätzliche Funktionen und technische Verbesserungen am Prototy
     |---|---|
     | ![Warte-Modus mit einer richtigen Taste in Grün und einer falschen in Rot](docs/04-prototype/erweiterungen/warte-modus.png) | ![Auswertung: 26 von 27 Tönen beim ersten Versuch richtig](docs/04-prototype/erweiterungen/warte-modus-auswertung.png) |
   - *Code:* [`wait-mode.js`](src/lib/wait-mode.js) (`chordsFor`, `pressKey`, `noteCount`), [`midi-input.js`](src/lib/midi-input.js) (`connectPiano`, `readMessage`), [`songs/[id]/+page.svelte`](src/routes/songs/%5Bid%5D/+page.svelte) (`startWaiting`, `evaluateKey`), [`WaitPanel.svelte`](src/lib/components/WaitPanel.svelte)
-  - *Tests:* 14 Unit-Tests in [`wait-mode.test.js`](src/lib/wait-mode.test.js), ausführbar mit `npm run test`. Die Verbindung zum Klavier ist bisher nur mit einem simulierten Gerät getestet, nicht mit einem echten.
+  - *Tests:* 18 Unit-Tests in [`wait-mode.test.js`](src/lib/wait-mode.test.js), ausführbar mit `npm run test`. Die Verbindung zum Klavier ist bisher nur mit einem simulierten Gerät getestet, nicht mit einem echten.
   - *Umsetzung:* Issue [#32](https://github.com/8O8s/Piano-Trainer/issues/32), [PR #51](https://github.com/8O8s/Piano-Trainer/pull/51)
 - **Bezug zur Evaluation:** Nein.
 
@@ -446,7 +446,7 @@ Hierzu gehören zusätzliche Funktionen und technische Verbesserungen am Prototy
   - *Screenshot:* 50 % Tempo, rechte Hand und Schleife sind gewählt. Die linke Hand ist blass und spielt leise mit.
 
     ![Übungsseite mit 50 % Tempo, rechter Hand und eingeschalteter Schleife](docs/04-prototype/erweiterungen/tempo-hand-schleife.png)
-  - *Code:* [`music.js`](src/lib/music.js) (`assignHands`), [`songs/[id]/+page.svelte`](src/routes/songs/%5Bid%5D/+page.svelte) (`currentPosition`, `scheduleNotes`, `changeSettings`, `onKeydown`), [`PracticeControls.svelte`](src/lib/components/PracticeControls.svelte)
+  - *Code:* [`music.js`](src/lib/music.js) (`assignHands`), [`songs/[id]/+page.svelte`](src/routes/songs/%5Bid%5D/+page.svelte) (`currentPosition`, `planSound`, `changeSettings`, `onKeydown`), [`PracticeControls.svelte`](src/lib/components/PracticeControls.svelte)
   - *Umsetzung:* Issue [#30](https://github.com/8O8s/Piano-Trainer/issues/30), [PR #43](https://github.com/8O8s/Piano-Trainer/pull/43)
 - **Bezug zur Evaluation:** Teilweise. Das Tempo (I3) und die Leertaste (I5) wünschte sich P2 (Kap. 3.5, Issue [#30](https://github.com/8O8s/Piano-Trainer/issues/30)). Handauswahl und Schleife sind eigene Ideen.
 
@@ -504,13 +504,26 @@ Hierzu gehören zusätzliche Funktionen und technische Verbesserungen am Prototy
   - *Umsetzung:* Issue [#34](https://github.com/8O8s/Piano-Trainer/issues/34), [PR #52](https://github.com/8O8s/Piano-Trainer/pull/52)
 - **Bezug zur Evaluation:** Nein.
 
+#### 4.1.7 Ganzen Song üben
+- **Beschreibung & Nutzen:** Neben den Etappen lässt sich «Ganzer Song» wählen. Das Stück läuft dann ohne Unterbruch, mit Tempo, Handauswahl, Schleife und Warte-Modus wie bei einer Etappe. Ein Regler und zwei Knöpfe führen an eine andere Stelle, und man sieht immer, bei welcher Etappe man ist. So setzt man die gelernten Etappen zum ganzen Stück zusammen.
+- **Abgrenzung zum Mindestumfang:** In der getesteten Version liess sich immer nur eine Etappe von 4 Takten abspielen. Neu sind das Üben über Etappen hinweg und das Springen an jede Stelle.
+- **Umsetzung:** Bei einer Etappe stehen die Balken der Piano-Roll still, und die Positionslinie wandert nach oben. Beim ganzen Song ist es umgekehrt: Die Linie steht still, und die Balken bewegen sich auf die Klaviatur zu. Sichtbar sind 4 bis 12 Sekunden, etwa so viel wie bei einer Etappe. Damit auch lange Songs sofort starten und flüssig laufen, plant die App den Ton laufend nur für die nächsten 3 Sekunden. Gezeichnet werden nur die Balken rund um den sichtbaren Ausschnitt, und die App verschiebt sie danach, statt sie für jedes Bild neu zu zeichnen. Die Daten in MongoDB sind unverändert.
+- **Nachweise:**
+  - *Screenshot:* Der Song läuft gerade in Etappe 5. Der Regler zeigt die Stelle im Song, in der Liste links ist die Etappe mit einem grünen Strich markiert.
+
+    ![Ganzer Song mit Regler, mitlaufender Piano-Roll und markierter Etappe in der Liste](docs/04-prototype/erweiterungen/ganzer-song.png)
+  - *Code:* [`playback.js`](src/lib/playback.js) (`stageStarts`, `windowLength`, `splitNotes`, `nextPortion`), [`songs/[id]/+page.svelte`](src/routes/songs/%5Bid%5D/+page.svelte) (`planSound`, `followSound`, `moveTo`), [`SongPosition.svelte`](src/lib/components/SongPosition.svelte), [`PianoRoll.svelte`](src/lib/components/PianoRoll.svelte), [`SheetView.svelte`](src/lib/components/SheetView.svelte)
+  - *Tests:* 23 Unit-Tests in [`playback.test.js`](src/lib/playback.test.js), ausführbar mit `npm run test`. Zusätzlich lief ein Test-Song mit 27 Etappen (3 Minuten) in Chrome bis zum Schluss: Jeder der 1080 Töne wurde genau einmal und zur richtigen Zeit geplant, und kein Bild kam verspätet (60 pro Sekunde).
+  - *Umsetzung:* Issue [#58](https://github.com/8O8s/Piano-Trainer/issues/58), [PR #@PR@](https://github.com/8O8s/Piano-Trainer/pull/@PR@)
+- **Bezug zur Evaluation:** Nein.
+
 ### 4.2 Weitere Erweiterungen
 Hierzu gehören beispielsweise zusätzliche Methoden, Planungs- und Analyseartefakte, Verbesserungen der Projektorganisation oder Anpassungen eines KI-Agenten-Workflows.
 
 #### 4.2.1 Eigener Agent-Skill `issue-umsetzen`
 - **Beschreibung & Nutzen:** Der Skill legt fest, wie der KI-Agent ein GitHub-Issue umsetzt: Issue → Branch → Plan → Umsetzung → Selbstprüfung → Pull Request → Entwurf fürs KI-Log → Stopp. Dadurch läuft jede Umsetzung gleich ab, und Freigabe, Test und Merge bleiben bei mir. Ein kurzer Prompt wie «Setze Issue #30 um» genügt.
 - **Abgrenzung zum Mindestumfang:** Die KI-Deklaration (Kap. 6) verlangt, den KI-Einsatz zu beschreiben. Der Skill geht darüber hinaus: Er ist eine wiederverwendbare Anleitung im Repository, die den Ablauf steuert.
-- **Umsetzung:** Den Entwurf hat Claude (claude.ai) nach meinen Vorgaben geschrieben, ich habe ihn geprüft und übernommen. Eingesetzt wurde er ab Issue #2 bei 16 Issues. Der ganze Ablauf mit Aufgabenverteilung steht in Kap. 6.2.
+- **Umsetzung:** Den Entwurf hat Claude (claude.ai) nach meinen Vorgaben geschrieben, ich habe ihn geprüft und übernommen. Eingesetzt wurde er ab Issue #2 bei 17 Issues. Der ganze Ablauf mit Aufgabenverteilung steht in Kap. 6.2.
 - **Nachweise:**
   - *Screenshot:* [PR #43](https://github.com/8O8s/Piano-Trainer/pull/43) mit der vom Skill vorgegebenen Gliederung: Bezug zum Issue, umgesetzte Punkte und geprüfte Akzeptanzkriterien.
 
@@ -530,11 +543,11 @@ Hierzu gehören beispielsweise zusätzliche Methoden, Planungs- und Analyseartef
   docs/         Artefakte je Phase (01-understand … 05-validate), KI-Log
   AGENTS.md     Anweisungen für den Coding-Agent
   ```
-- **Issue-Management:** Jede Funktion und jede Verbesserung ist ein [GitHub-Issue](https://github.com/8O8s/Piano-Trainer/issues?q=is%3Aissue) mit User Story und Akzeptanzkriterien, insgesamt 17. Labels ordnen sie ein:
+- **Issue-Management:** Jede Funktion und jede Verbesserung ist ein [GitHub-Issue](https://github.com/8O8s/Piano-Trainer/issues?q=is%3Aissue) mit User Story und Akzeptanzkriterien, insgesamt 18. Labels ordnen sie ein:
 
   | Label | Issues | Inhalt |
   |---|---|---|
-  | `feature` | #1, #2, #4 bis #8, #32, #33, #35 | Funktionen |
+  | `feature` | #1, #2, #4 bis #8, #32, #33, #35, #58 | Funktionen |
   | `setup` | #3 | Deployment |
   | `evaluation` | #28 bis #31 | Verbesserungen aus den Tests (Kap. 3.5) |
   | `design` | #34 | Visuelle Überarbeitung |
@@ -563,7 +576,7 @@ Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im 
   | GitHub Copilot (Agent-Modus) | Nur zu Beginn: erste Fassung von `AGENTS.md` |
 
 - **Zweck & Umfang**: Der KI-Anteil ist hoch. Die einzelnen Einsätze sind mit Datum, Aufgabe und Ergebnis im [KI-Log](docs/ki-einsatz.md) festgehalten.
-  - *Code:* Auf dem Grundgerüst von `npx sv create` hat Claude Code den Anwendungscode geschrieben, von der Navbar (#1) bis zum Warte-Modus (#32) und zur visuellen Überarbeitung (#34).
+  - *Code:* Auf dem Grundgerüst von `npx sv create` hat Claude Code den Anwendungscode geschrieben, von der Navbar (#1) bis zum Üben des ganzen Songs (#58).
   - *Issues:* Die Texte der Issues #1 bis #8 und der Verbesserungen aus der Evaluation hat Claude entworfen, #40 hat Claude Code erstellt.
   - *Dokumentation:* Claude hat die README-Vorlage mit Inhalten aus meinen Übungen 8 bis 10 vorbefüllt und Kap. 3.5 aus meinen Testunterlagen entworfen. Claude Code hat Kap. 3.4.1, 3.4.2, das Vorher/Nachher in Kap. 3.5 und die Kap. 4, 5, 6.1, 6.2 und 7 geschrieben, Kap. 2 und 3.1 bis 3.3 ergänzt und die Screenshots der App erstellt. Kap. 6.3 beruht auf meinem eigenen Text. Claude Code hat ihn sprachlich überarbeitet und die zwei Beispiele aus dem KI-Log ergänzt.
 
@@ -595,14 +608,14 @@ Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im 
   - GitHub CLI (`gh`) für Issues und Pull Requests
   - Chrome ohne Fenster (headless), vom Agenten für Tests und Screenshots gesteuert
 - **Prüfung & Überarbeitung:**
-  - *Durch den Agenten:* Build und Akzeptanzkriterien bei jedem Issue, ab #28 auch automatisierte Abläufe in Chrome mit Testdaten. Dauerhafte Unit-Tests gibt es im Repository für den Warte-Modus (`npm run test`), sonst nicht. Schreibzugriffe auf die Live-Datenbank hat er nicht getestet.
+  - *Durch den Agenten:* Build und Akzeptanzkriterien bei jedem Issue, ab #28 auch automatisierte Abläufe in Chrome mit Testdaten, bei #58 zusätzlich in WebKit, der Technik hinter Safari. Dauerhafte Unit-Tests gibt es im Repository für den Warte-Modus und das Üben des ganzen Songs (`npm run test`), sonst nicht. Schreibzugriffe auf die Live-Datenbank hat er nicht getestet.
   - *Durch mich:* Funktionen im Browser und ab #28 ausdrücklich auch auf dem iPad getestet. Den unsichtbaren Text der Status-Buttons auf dem iPad hatte der Agent nicht bemerkt.
   - *Lizenzen:* Die direkt eingebundenen Pakete stehen unter MIT (SvelteKit, Svelte, Vite, `@tonejs/midi` u. a.) oder Apache 2.0 (`mongodb`). Im Repository liegen keine MIDI-Dateien. Einen urheberrechtlich geschützten Song im Live-Katalog hat der Agent gemeldet, ich habe ihn entfernt.
 
 ### 6.3 Reflexion
 - **Nutzen:** Ich habe gelernt, wie man mit GitHub arbeitet: Issues erstellen, Pull Requests prüfen und mergen. Ebenso habe ich gelernt, wie man mit KI arbeitet, also mit Prompts, Skills und Kontext.
   - *Gut funktioniert:* Beim Testen von Issue #29 fiel dem Agenten auf, dass der Fortschrittsbalken im Katalog bei kurzen Songtiteln fast verschwindet. Das gehörte nicht zu seinem Auftrag. Er meldete es, und ich liess daraus ein eigenes Issue erstellen ([#40](https://github.com/8O8s/Piano-Trainer/issues/40)).
-- **Grenzen:** Mit dem Programmieren selbst musste ich mich nicht beschäftigen. Ohne KI könnte ich eine solche App nicht allein aufbauen. Das Ergebnis passte auch nicht auf Anhieb: Nach den acht ursprünglich geplanten Issues kamen neun weitere dazu (#28 bis #35 und #40), bis ich mit dem Endprodukt zufrieden war.
+- **Grenzen:** Mit dem Programmieren selbst musste ich mich nicht beschäftigen. Ohne KI könnte ich eine solche App nicht allein aufbauen. Das Ergebnis passte auch nicht auf Anhieb: Nach den acht ursprünglich geplanten Issues kamen zehn weitere dazu (#28 bis #35, #40 und #58), bis ich mit dem Endprodukt zufrieden war.
   - *Fehlschlag:* Auf dem iPad waren die drei Buttons für den Etappen-Status leer, der Text erschien erst beim Antippen. Der Agent hatte das nicht bemerkt, weil er nicht auf einem iPad testen kann. Ich fand den Fehler beim eigenen Test, meldete ihn und prüfte die Korrektur wieder auf dem iPad ([PR #37](https://github.com/8O8s/Piano-Trainer/pull/37)).
 - **Risiken und Qualitätssicherung:** Damit der Agent nicht am Ziel vorbei arbeitet, habe ich drei Kontrollen eingebaut:
   - *Kleine Schritte:* Die Arbeit war in Issues aufgeteilt, die ich einzeln umsetzen liess.
