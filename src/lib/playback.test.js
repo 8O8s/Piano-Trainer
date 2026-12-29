@@ -6,6 +6,7 @@ import {
 	nextStart,
 	notesBetween,
 	previousStart,
+	splitNotes,
 	stageIndexAt,
 	stageStarts,
 	windowLength
@@ -135,6 +136,25 @@ describe('notesBetween', () => {
 		const list = [long, note(2, 1), note(4, 1), note(6, 1)];
 		expect(notesBetween(list, 3, 5)).toEqual([long, list[2]]);
 		expect(notesBetween(list, 6, 7)).toEqual([list[3]]);
+	});
+});
+
+describe('splitNotes', () => {
+	it('contains every note exactly once, in parts of equal length', () => {
+		const parts = splitNotes(notes, 7);
+		expect(parts.map((p) => p.start)).toEqual([0, 7, 14, 21]);
+		expect(parts.flatMap((p) => p.notes)).toEqual(notes);
+	});
+
+	it('keeps a long note in the part in which it begins', () => {
+		const long = note(1, 1, 9);
+		const [first, second] = splitNotes([long, note(5, 1)], 4);
+		expect(first).toEqual({ start: 0, end: 10, notes: [long] });
+		expect(second.start).toBe(4);
+	});
+
+	it('leaves out parts in which no note begins', () => {
+		expect(splitNotes([note(0, 1), note(9, 3)], 4).map((p) => p.start)).toEqual([0, 8]);
 	});
 });
 

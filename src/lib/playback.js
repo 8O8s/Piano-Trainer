@@ -90,6 +90,27 @@ export function notesBetween(notes, from, to) {
 }
 
 /**
+ * Splits a song into parts of equal length, so that only the visible ones have to be drawn.
+ * Every note belongs to the part in which it begins; `end` is when the last of them has ended.
+ * @template {{ time: number, duration: number }} T
+ * @param {T[]} notes
+ * @param {number} seconds Length of a part
+ * @returns {{ start: number, end: number, notes: T[] }[]} Without the parts in which no note begins
+ */
+export function splitNotes(notes, seconds) {
+	/** @type {Map<number, { start: number, end: number, notes: T[] }>} */
+	const parts = new Map();
+	for (const note of notes) {
+		const index = Math.floor(note.time / seconds);
+		const part = parts.get(index) ?? { start: index * seconds, end: 0, notes: [] };
+		part.notes.push(note);
+		part.end = Math.max(part.end, note.time + note.duration);
+		parts.set(index, part);
+	}
+	return [...parts.values()];
+}
+
+/**
  * The next portion of notes whose sound has to be planned.
  * @template {{ time: number, duration: number }} T
  * @param {T[]} notes Sorted by time
