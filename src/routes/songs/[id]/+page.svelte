@@ -8,8 +8,16 @@
 	import SheetView from '#lib/components/SheetView.svelte';
 	import StageStatus from '#lib/components/StageStatus.svelte';
 	import WaitPanel from '#lib/components/WaitPanel.svelte';
-	import { getAudioContext, loadPiano, playNote, setVolume, stopAll } from '#lib/audio.js';
+	import {
+		audioTime,
+		getAudioContext,
+		loadPiano,
+		playNote,
+		setVolume,
+		stopAll
+	} from '#lib/audio.js';
 	import { MidiInputError, connectPiano } from '#lib/midi-input.js';
+	import { nextPortion } from '#lib/playback.js';
 	import { chordsFor, noteCount, pressKey, startState } from '#lib/wait-mode.js';
 	import {
 		STATUS_LABELS,
@@ -154,6 +162,7 @@
 	}
 
 	function tick() {
+		followSound();
 		position = currentPosition();
 		if (position >= stageData.duration) {
 			if (!settings.loop) {
@@ -162,32 +171,80 @@
 			}
 			position = 0;
 			syncClock();
-			scheduleNotes();
+			startSound();
 		}
 		frame = requestAnimationFrame(tick);
 	}
 
-	/** Schedules the sound of all notes from the current position to the end of the stage. */
-	function scheduleNotes() {
+	// The sound is planned in portions of a few seconds, so that long songs start and stop at once.
+	// All portions refer to the same start, so there are no gaps between them.
+	const PLANNED_SECONDS = 3;
+	const PLAN_EVERY = 500; // ms; tabs in the background slow this down to 1 s
+	const SOUND_DELAY = 0.05; // seconds, so that the first notes are not late
+	const MAX_DRIFT = 0.05; // seconds between sound and display
+	/** @type {ReturnType<typeof setInterval> | undefined} */
+	let planner;
+	let soundStart = { time: 0, position: 0, pressedAt: 0 }; // see audioTime() and performance.now()
+	let nextNote = 0; // index of the first note that is not planned yet
+
+	/** Position in the song according to the clock of the sound. */
+	function heardPosition() {
+		return soundStart.position + (audioTime() - soundStart.time) * settings.tempo;
+	}
+
+	/** Starts the sound at the current position. */
+	function startSound() {
+		clearInterval(planner);
+		planner = undefined;
 		if (!settings.soundOn) return;
-		const { tempo } = settings;
 		const ctx = getAudioContext();
 		setVolume(settings.volume);
-		const now = ctx.currentTime + 0.05;
-		for (const note of stageData.notes) {
-			const end = note.time + note.duration;
-			if (end <= position) continue;
+		soundStart = { time: ctx.currentTime, position, pressedAt: performance.now() };
+		nextNote = 0;
+		planSound();
+		planner = setInterval(planSound, PLAN_EVERY);
+	}
+
+	/** Schedules the notes of the next seconds. */
+	function planSound() {
+		const { tempo } = settings;
+		const heard = heardPosition();
+		const portion = nextPortion(
+			stageData.notes,
+			nextNote,
+			heard,
+			heard + PLANNED_SECONDS * tempo
+		);
+		nextNote = portion.next;
+		for (const note of portion.due) {
 			const level = !isOtherHand(note) ? 1 : settings.quietOther ? QUIET_LEVEL : 0;
 			if (level === 0) continue;
-			const start = Math.max(note.time, position);
+			const start = Math.max(note.time, heard);
 			playNote(
 				note.midi,
-				now + (start - position) / tempo,
-				(end - start) / tempo,
+				soundStart.time + SOUND_DELAY + (start - soundStart.position) / tempo,
+				(note.time + note.duration - start) / tempo,
 				note.velocity,
 				level
 			);
 		}
+	}
+
+	/**
+	 * Keeps the display close to the sound. The display runs on the system clock, which is smoother,
+	 * but it waits for a slow start and for an interruption, e.g. when the iPad is locked.
+	 */
+	function followSound() {
+		if (planner === undefined) return;
+		const started = audioTime() !== soundStart.time;
+		if (!started && performance.now() - soundStart.pressedAt > 1000) return; // no sound available
+		const heard = heardPosition();
+		const drift = MAX_DRIFT * settings.tempo;
+		const shown = currentPosition();
+		const corrected = Math.min(Math.max(shown, heard - drift), heard + drift);
+		if (corrected === shown) return;
+		position = corrected;
+		syncClock();
 	}
 
 	// Called directly from click and key handlers, so Safari/iPad allows audio
@@ -195,16 +252,29 @@
 		if (playing || waiting || stageData.notes.length === 0) return;
 		waitPhase = 'off';
 		if (position >= stageData.duration) position = 0;
-		syncClock();
-		scheduleNotes();
 		playing = true;
+		run();
+	}
+
+	/** Lets display and sound go on from the current position. */
+	function run() {
+		halt();
+		syncClock();
+		startSound();
 		frame = requestAnimationFrame(tick);
+	}
+
+	/** Stops display and sound at once. */
+	function halt() {
+		if (frame) cancelAnimationFrame(frame);
+		clearInterval(planner);
+		planner = undefined;
+		stopAll();
 	}
 
 	function pause() {
 		playing = false;
-		if (frame) cancelAnimationFrame(frame);
-		stopAll();
+		halt();
 	}
 
 	function stop() {
@@ -335,7 +405,7 @@
 		if (playing && ['tempo', 'hand', 'quietOther', 'soundOn'].some((key) => key in patch)) {
 			syncClock();
 			stopAll();
-			scheduleNotes();
+			startSound();
 		}
 	}
 
@@ -422,8 +492,7 @@
 	onDestroy(() => {
 		destroyed = true;
 		closePiano?.();
-		if (frame) cancelAnimationFrame(frame);
-		stopAll();
+		halt();
 	});
 </script>
 

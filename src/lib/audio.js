@@ -42,6 +42,11 @@ export function getAudioContext() {
 	return context;
 }
 
+/** Clock of the sound in seconds. It stands still until the sound has started and while it is interrupted. */
+export function audioTime() {
+	return context?.currentTime ?? 0;
+}
+
 /** @param {number} volume 0..1 */
 export function setVolume(volume) {
 	if (master && context) {
