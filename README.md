@@ -10,7 +10,7 @@
 | Aktuelle App | [kevins-piano-trainer.netlify.app](https://kevins-piano-trainer.netlify.app/) |
 | Getestete Version | [v1.0-evaluation](https://github.com/8O8s/Piano-Trainer/tree/v1.0-evaluation) (Commit `62303d3`) |
 | Testzugänge | Nicht erforderlich |
-| Figma / Referenz-Mockup | [Piano-Trainer-Mockup (Figma)](https://www.figma.com/proto/5hwMjN6AA9EB78zNbcKmln/Piano-Trainer-Mockup?node-id=1-287) |
+| Figma / Referenz-Mockup | [Piano-Trainer-Mockup (Figma)](https://www.figma.com/proto/5hwMjN6AA9EB78zNbcKmln/Piano-Trainer-Mockup?node-id=1-286&page-id=0%3A1&t=EvJIkcNKVjb2Bnyu-1) |
 | Weitere Artefakte [Optional] | [Übung 8: Ideenfindung](docs/01-understand/uebung-08-ideenfindung.pdf), [Übung 9: Personas, Skizzen und User Journey Map](docs/02-sketch/uebung-09-personas-sketch-journey.pdf), [Übung 10: UI-Mockup](docs/03-decide/uebung-10-ui-mockup.pdf), [KI-Log](docs/ki-einsatz.md) |
 
 > **Zugriff:** Stellt sicher, dass alle Dozierenden auf das Repository, die App und die verlinkten Artefakte zugreifen können.
@@ -577,7 +577,7 @@ Die folgende Deklaration ist verpflichtend und beschreibt den Einsatz von KI im 
 
 - **Zweck & Umfang**: Der KI-Anteil ist hoch. Die einzelnen Einsätze sind mit Datum, Aufgabe und Ergebnis im [KI-Log](docs/ki-einsatz.md) festgehalten.
   - *Code:* Auf dem Grundgerüst von `npx sv create` hat Claude Code den Anwendungscode geschrieben, von der Navbar (#1) bis zum Üben des ganzen Songs (#58).
-  - *Issues:* Die Texte der Issues #1 bis #8 und der Verbesserungen aus der Evaluation hat Claude entworfen, #40 hat Claude Code erstellt.
+  - *Issues:* Die Texte der Issues #1 bis #8, der Verbesserungen aus der Evaluation und von #58 hat Claude entworfen, #40 hat Claude Code erstellt.
   - *Dokumentation:* Claude hat die README-Vorlage mit Inhalten aus meinen Übungen 8 bis 10 vorbefüllt und Kap. 3.5 aus meinen Testunterlagen entworfen. Claude Code hat Kap. 3.4.1, 3.4.2, das Vorher/Nachher in Kap. 3.5 und die Kap. 4, 5, 6.1, 6.2 und 7 geschrieben, Kap. 2 und 3.1 bis 3.3 ergänzt und die Screenshots der App erstellt. Kap. 6.3 beruht auf meinem eigenen Text. Claude Code hat ihn sprachlich überarbeitet und die zwei Beispiele aus dem KI-Log ergänzt.
 
 - **Eigene Leistung (Abgrenzung):**
