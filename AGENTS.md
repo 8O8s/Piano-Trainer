@@ -2,7 +2,7 @@
 
 ## Project snapshot
 - SvelteKit 3 + Svelte 5 + Vite 8 web app (JavaScript, ESM). Package manager: npm (`package-lock.json` present; `.npmrc` sets `engine-strict=true`).
-- All planned issues #1–#8 are implemented: layout/navbar, catalogue, Netlify deployment, MIDI import with stages, edit/delete, practice page (piano roll, keyboard, sound), stage status/progress, home page «Weiter lernen» with drag & drop import. [README.md](README.md) holds the course documentation and still contains `<!-- TODO -->` placeholders.
+- All planned issues #1–#8 are implemented: layout/navbar, catalogue, Netlify deployment, MIDI import with stages, edit/delete, practice page (piano roll, keyboard, sound), stage status/progress, home page «Weiter lernen» with drag & drop import. [README.md](README.md) holds the completed course documentation.
 - Workflow: one branch + PR per issue via the skill `issue-umsetzen`; the human reviews and merges. Several open PRs that append to [docs/ki-einsatz.md](docs/ki-einsatz.md) conflict at the end of the file: resolve by merging `main` and keep every row (including filled-in «Eigene Prüfung» texts).
 - Live app: https://kevins-piano-trainer.netlify.app/ (every push to `main` deploys; PRs get Netlify deploy previews that use the same database).
 
