@@ -64,8 +64,13 @@
 </script>
 
 <div class="roll-frame" bind:clientWidth={frameWidth} bind:clientHeight={frameHeight}>
+	<!-- One picture for screen readers, although it is drawn in several parts -->
 	<div class="roll" role="img" aria-label={label}>
-		<svg viewBox="0 0 {layout.whiteCount} {HEIGHT}" preserveAspectRatio="none">
+		<svg
+			viewBox="0 0 {layout.whiteCount} {HEIGHT}"
+			preserveAspectRatio="none"
+			aria-hidden="true"
+		>
 			<!-- Lanes of the black keys, so columns are easy to follow -->
 			{#each layout.keys.filter((k) => k.black) as key (key.midi)}
 				<rect class="lane" x={key.x} y="0" width={key.width} height={HEIGHT} />
@@ -81,6 +86,7 @@
 				class:moving={span}
 				viewBox="0 0 {layout.whiteCount} {HEIGHT}"
 				preserveAspectRatio="none"
+				aria-hidden="true"
 				style:transform={shift(part.start)}
 			>
 				{#each part.notes as note (note)}
