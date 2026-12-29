@@ -6,6 +6,7 @@
 	import PracticeControls from '#lib/components/PracticeControls.svelte';
 	import StaffOrnament from '#lib/components/StaffOrnament.svelte';
 	import SheetView from '#lib/components/SheetView.svelte';
+	import SongPosition from '#lib/components/SongPosition.svelte';
 	import StageStatus from '#lib/components/StageStatus.svelte';
 	import WaitPanel from '#lib/components/WaitPanel.svelte';
 	import {
@@ -17,8 +18,22 @@
 		stopAll
 	} from '#lib/audio.js';
 	import { MidiInputError, connectPiano } from '#lib/midi-input.js';
-	import { nextPortion } from '#lib/playback.js';
-	import { chordsFor, noteCount, pressKey, startState } from '#lib/wait-mode.js';
+	import {
+		nextPortion,
+		nextStart,
+		notesBetween,
+		previousStart,
+		stageIndexAt,
+		stageStarts,
+		windowLength
+	} from '#lib/playback.js';
+	import {
+		chordsFor,
+		firstChordFrom,
+		noteCount,
+		pressKey,
+		startState
+	} from '#lib/wait-mode.js';
 	import {
 		STATUS_LABELS,
 		STATUS_VALUES,
@@ -27,7 +42,8 @@
 		keyRange,
 		nextStageAfter,
 		noteName,
-		notesForStage
+		notesForStage,
+		sectionOf
 	} from '#lib/music.js';
 
 	/** @type {import('./$types').PageProps} */
@@ -43,6 +59,7 @@
 	const QUIET_LEVEL = 0.3; // loudness of the other hand with «Andere Hand leise mitspielen»
 
 	let selectedNumber = $state(1);
+	let whole = $state(false); // «Ganzer Song» instead of the selected stage
 	let position = $state(0);
 	let playing = $state(false);
 	/** @type {import('svelte').ComponentProps<typeof PracticeControls>['settings']} */
@@ -65,6 +82,7 @@
 	/** @type {'off' | 'on' | 'done'} */
 	let waitPhase = $state('off');
 	let waitState = $state.raw(startState());
+	let firstWaitChord = $state(0); // in the whole song, the wait mode can start anywhere
 	let feedback = $state('');
 	let feedbackWrong = $state(false);
 	/** Keys currently held down (or just released) by the user
@@ -86,32 +104,44 @@
 	const highestKey = $derived(range.to);
 	const hands = $derived(assignHands(song.notes));
 	const stage = $derived(song.stages.find((s) => s.number === selectedNumber) ?? song.stages[0]);
-	const stageData = $derived(
-		stage ? notesForStage(hands.notes, stage) : { notes: [], duration: 0, start: 0 }
-	);
+	/** What is being practised: the selected stage or the whole song */
+	const section = $derived.by(() => {
+		if (!stage) return sectionOf([]);
+		return whole ? sectionOf(hands.notes) : notesForStage(hands.notes, stage);
+	});
+	const lastBar = $derived((whole ? song.stages.at(-1) : stage)?.endBar ?? 0);
+	const sectionLabel = $derived(whole ? 'des ganzen Songs' : `der Etappe ${stage?.number}`);
 	const songBars = $derived(barStarts(song.notes));
-	/** Bar lines of the stage including its end; none before the first note */
+	/** Bar lines of the section including its end; none before the first note */
 	const barLines = $derived(
 		songBars
-			.filter(({ bar }) => stage && bar >= stage.startBar && bar <= stage.endBar + 1)
-			.map(({ bar, time }) => ({ bar, time: time - stageData.start }))
+			.filter(({ bar }) => (whole || (stage && bar >= stage.startBar)) && bar <= lastBar + 1)
+			.map(({ bar, time }) => ({ bar, time: time - section.start }))
 			.filter(({ time }) => time > -0.01)
 	);
-	const allDone = $derived(
-		song.stages.length > 0 && song.stages.every((s) => s.status === 'kann-ich')
+
+	/** Beginnings of the stages in the whole song, to move between them */
+	const starts = $derived(stageStarts(song.stages, song.notes, songBars));
+	const rollSpan = $derived(windowLength(starts, section.duration));
+	/** Stage that is selected or, in the whole song, the one being played */
+	const currentStage = $derived(
+		whole ? starts[stageIndexAt(starts, position)]?.number : stage?.number
 	);
+
+	const learntCount = $derived(song.stages.filter((s) => s.status === 'kann-ich').length);
+	const allDone = $derived(song.stages.length > 0 && learntCount === song.stages.length);
 
 	/** @param {import('#lib/music.js').HandNote} note */
 	const isOtherHand = (note) => settings.hand !== 'both' && note.hand !== settings.hand;
 
-	const chords = $derived(chordsFor(stageData.notes, settings.hand));
+	const chords = $derived(chordsFor(section.notes, settings.hand));
 	const waiting = $derived(waitPhase === 'on');
 	/** Keys of the current chord that are still missing */
 	const wantedKeys = $derived(
 		waiting ? (chords[waitState.index]?.keys ?? []).filter((k) => !waitState.hits.includes(k)) : []
 	);
 	const notesDone = $derived(
-		noteCount(chords.slice(0, waitState.index)) + waitState.hits.length
+		noteCount(chords.slice(firstWaitChord, waitState.index)) + waitState.hits.length
 	);
 	/** Correct keys of an unfinished chord stay green until it is complete */
 	const shownPressed = $derived(
@@ -121,6 +151,10 @@
 		])
 	);
 
+	const second = $derived(Math.floor(position));
+	/** Notes that may be sounding, so that a long song is not searched with every picture */
+	const nearbyNotes = $derived(notesBetween(section.notes, second, second + 1));
+
 	/** Highlighted keys by MIDI number: sounding notes, or the wanted ones in wait mode */
 	const active = $derived.by(() => {
 		/** @type {Map<number, { hand: 'right' | 'left', pale: boolean }>} */
@@ -128,7 +162,7 @@
 		if (waiting) {
 			const { time } = chords[waitState.index] ?? { time: 0 };
 			for (const key of wantedKeys) {
-				const note = stageData.notes.find(
+				const note = section.notes.find(
 					(n) => n.midi === key && n.time >= time && !isOtherHand(n)
 				);
 				map.set(key, { hand: note?.hand ?? 'right', pale: false });
@@ -136,7 +170,7 @@
 			return map;
 		}
 		if (!playing && position === 0) return map;
-		for (const note of stageData.notes) {
+		for (const note of nearbyNotes) {
 			if (note.time <= position && position < note.time + note.duration) {
 				const pale = isOtherHand(note);
 				// If both hands share a key, the hand being practised wins
@@ -154,7 +188,7 @@
 	// `position` is always in song seconds; `tempo` converts between song time and real time
 	function currentPosition() {
 		const elapsed = (performance.now() - startedAt) / 1000;
-		return Math.min(elapsed * settings.tempo, stageData.duration);
+		return Math.min(elapsed * settings.tempo, section.duration);
 	}
 
 	function syncClock() {
@@ -164,7 +198,7 @@
 	function tick() {
 		followSound();
 		position = currentPosition();
-		if (position >= stageData.duration) {
+		if (position >= section.duration) {
 			if (!settings.loop) {
 				stop();
 				return;
@@ -181,10 +215,12 @@
 	const PLANNED_SECONDS = 3;
 	const PLAN_EVERY = 500; // ms; tabs in the background slow this down to 1 s
 	const SOUND_DELAY = 0.05; // seconds, so that the first notes are not late
-	const MAX_DRIFT = 0.05; // seconds between sound and display
+	const MAX_DRIFT = 0.1; // seconds between sound and display
+	const PATIENCE = 1000; // ms that the display waits for the sound
 	/** @type {ReturnType<typeof setInterval> | undefined} */
 	let planner;
-	let soundStart = { time: 0, position: 0, pressedAt: 0 }; // see audioTime() and performance.now()
+	let soundStart = { time: 0, position: 0 }; // `time` as in audioTime()
+	let soundClock = { time: 0, movedAt: 0, checkedAt: 0 }; // its last value; when in ms, see followSound()
 	let nextNote = 0; // index of the first note that is not planned yet
 
 	/** Position in the song according to the clock of the sound. */
@@ -199,7 +235,9 @@
 		if (!settings.soundOn) return;
 		const ctx = getAudioContext();
 		setVolume(settings.volume);
-		soundStart = { time: ctx.currentTime, position, pressedAt: performance.now() };
+		soundStart = { time: ctx.currentTime, position };
+		const now = performance.now();
+		soundClock = { time: ctx.currentTime, movedAt: now, checkedAt: now };
 		nextNote = 0;
 		planSound();
 		planner = setInterval(planSound, PLAN_EVERY);
@@ -210,7 +248,7 @@
 		const { tempo } = settings;
 		const heard = heardPosition();
 		const portion = nextPortion(
-			stageData.notes,
+			section.notes,
 			nextNote,
 			heard,
 			heard + PLANNED_SECONDS * tempo
@@ -232,26 +270,39 @@
 
 	/**
 	 * Keeps the display close to the sound. The display runs on the system clock, which is smoother,
-	 * but it waits for a slow start and for an interruption, e.g. when the iPad is locked.
+	 * but it waits for a slow start and for an interruption, e.g. when the iPad was locked. If the
+	 * sound stands still for longer, the display goes on alone and the sound joins in again later.
 	 */
 	function followSound() {
 		if (planner === undefined) return;
-		const started = audioTime() !== soundStart.time;
-		if (!started && performance.now() - soundStart.pressedAt > 1000) return; // no sound available
+		const now = performance.now();
+		const time = audioTime();
+		const moved = time !== soundClock.time;
+		// After a break without any display (locked, other tab) the sound gets the full time again
+		const stillSince = now - soundClock.checkedAt > 500 ? now : soundClock.movedAt;
+		const alone = now - stillSince > PATIENCE;
+		soundClock = { time, movedAt: moved ? now : stillSince, checkedAt: now };
+		if (alone) {
+			if (!moved) return;
+			stopAll();
+			startSound();
+		}
+		if (time === soundStart.time) {
+			syncClock(); // the sound has not started yet
+			return;
+		}
 		const heard = heardPosition();
 		const drift = MAX_DRIFT * settings.tempo;
-		const shown = currentPosition();
-		const corrected = Math.min(Math.max(shown, heard - drift), heard + drift);
-		if (corrected === shown) return;
-		position = corrected;
+		const close = Math.min(Math.max(currentPosition(), heard - drift), heard + drift);
+		position = close + (heard - close) * 0.03; // evens out the rest without a visible jump
 		syncClock();
 	}
 
 	// Called directly from click and key handlers, so Safari/iPad allows audio
 	function play() {
-		if (playing || waiting || stageData.notes.length === 0) return;
+		if (playing || waiting || section.notes.length === 0) return;
 		waitPhase = 'off';
-		if (position >= stageData.duration) position = 0;
+		if (position >= section.duration) position = 0;
 		playing = true;
 		run();
 	}
@@ -283,17 +334,39 @@
 		waitPhase = 'off';
 	}
 
+	let moving = false; // another place in the song is being chosen
+
+	/**
+	 * Moves to another place in the whole song. The sound stays silent until `moved()`.
+	 * @param {number} seconds
+	 */
+	function moveTo(seconds) {
+		moving = true;
+		halt();
+		position = Math.min(Math.max(0, seconds), section.duration);
+	}
+
+	/** Goes on from the chosen place. */
+	function moved() {
+		if (!moving) return;
+		moving = false;
+		if (waiting) startWaiting();
+		else if (playing) run();
+	}
+
 	/** @type {HTMLDivElement | undefined} */
 	let keyboardArea = $state();
 
 	async function startWaiting() {
+		const from = whole ? position : 0;
 		stop();
 		if (chords.length === 0) return;
-		waitState = startState();
+		firstWaitChord = firstChordFrom(chords, from);
+		waitState = startState(firstWaitChord);
 		feedback = '';
 		feedbackWrong = false;
 		waitPhase = 'on';
-		position = chords[0].time;
+		position = chords[firstWaitChord].time;
 		// The keys to play must be visible
 		await nextUpdate();
 		keyboardArea?.scrollIntoView({ block: 'nearest' });
@@ -380,11 +453,12 @@
 		}
 	}
 
-	/** @param {number} number */
-	function selectStage(number) {
+	/** @param {number | 'whole'} choice Number of a stage or the whole song */
+	function select(choice) {
 		const wasWaiting = waiting;
 		stop();
-		selectedNumber = number;
+		whole = choice === 'whole';
+		if (choice !== 'whole') selectedNumber = choice;
 		if (wasWaiting) startWaiting();
 	}
 
@@ -410,14 +484,15 @@
 	}
 
 	/**
-	 * Space starts and pauses, except where it already has a meaning.
+	 * Space starts and pauses, except where it already has a meaning (it has none on sliders).
 	 * @param {KeyboardEvent} event
 	 */
 	function onKeydown(event) {
 		if (event.key !== ' ' || event.ctrlKey || event.metaKey || event.altKey) return;
 		const target = event.target instanceof Element ? event.target : null;
-		if (target?.closest('input, textarea, select, button, [contenteditable]')) return;
-		if (stageData.notes.length === 0 || waiting) return;
+		const typing = 'input:not([type="range"]), textarea, select, button, [contenteditable]';
+		if (target?.closest(typing)) return;
+		if (section.notes.length === 0 || waiting) return;
 
 		event.preventDefault(); // no scrolling
 		if (event.repeat) return;
@@ -437,16 +512,21 @@
 
 	/** @type {HTMLUListElement | undefined} */
 	let stageList = $state();
+	const LIST_FADE = 24; // px at the end of the list, see `mask-image`
 
-	// Keeps the selected stage visible in its scrollable list, without moving the page
+	// Keeps the current stage visible in its scrollable list, without moving the page.
+	// While the whole song plays, the next stage is visible, too.
 	$effect(() => {
-		const selected = stageList?.querySelector(`[data-stage="${selectedNumber}"]`);
+		const selected = stageList?.querySelector(`[data-stage="${currentStage}"]`);
 		if (!stageList || !selected) return;
+		if (whole && stageList.matches(':hover')) return; // someone is looking for another stage
+		const next = whole ? selected.parentElement?.nextElementSibling : null;
 		const list = stageList.getBoundingClientRect();
 		const item = selected.getBoundingClientRect();
+		const end = next?.getBoundingClientRect() ?? item;
 		stageList.scrollBy({
-			left: Math.min(0, item.left - list.left) || Math.max(0, item.right - list.right),
-			top: Math.min(0, item.top - list.top) || Math.max(0, item.bottom - list.bottom)
+			left: Math.min(item.left - list.left, Math.max(0, end.right + LIST_FADE - list.right)),
+			top: Math.min(item.top - list.top, Math.max(0, end.bottom + LIST_FADE - list.bottom))
 		});
 	});
 
@@ -516,6 +596,18 @@
 	<div class="practice">
 		<nav class="stages" aria-label="Etappen">
 			<h2>Etappen</h2>
+			<button
+				type="button"
+				class="stage whole-song"
+				aria-pressed={whole}
+				onclick={() => select('whole')}
+			>
+				<span class="stage-name">Ganzer Song</span>
+				<span class="learnt">
+					{learntCount} von {song.stages.length}
+					{song.stages.length === 1 ? 'Etappe' : 'Etappen'}
+				</span>
+			</button>
 			<ul bind:this={stageList}>
 				{#each song.stages as s (s.number)}
 					<li>
@@ -524,8 +616,9 @@
 							class="stage"
 							class:just-learnt={s.number === justLearnt}
 							data-stage={s.number}
-							aria-pressed={s.number === stage?.number}
-							onclick={() => selectStage(s.number)}
+							aria-pressed={!whole && s.number === stage?.number}
+							aria-current={whole && s.number === currentStage ? 'true' : undefined}
+							onclick={() => select(s.number)}
 						>
 							<span class="stage-name">
 								Etappe {s.number} · Takt {s.startBar}{s.endBar > s.startBar ? `–${s.endBar}` : ''}
@@ -549,7 +642,7 @@
 				{settings}
 				{playing}
 				{waiting}
-				canPlay={stageData.notes.length > 0 && !waiting}
+				canPlay={section.notes.length > 0 && !waiting}
 				canStop={playing || waiting || position > 0}
 				onplay={play}
 				onpause={pause}
@@ -558,30 +651,44 @@
 			/>
 
 			<div>
-				{#if stageData.notes.length === 0}
+				{#if section.notes.length === 0}
 					<p class="empty">In dieser Etappe gibt es keine Noten (Pause).</p>
 				{:else}
-					<div class="instrument">
+					<div class="instrument" class:with-position={whole}>
+						{#if whole}
+							<SongPosition
+								{position}
+								duration={section.duration}
+								stage={currentStage ?? 1}
+								stageCount={song.stages.length}
+								previous={position > 0 ? previousStart(starts, position) : null}
+								next={nextStart(starts, position)}
+								onmove={moveTo}
+								onmoved={moved}
+							/>
+						{/if}
 						{#if settings.view === 'sheet'}
 							<SheetView
-								notes={stageData.notes}
-								duration={stageData.duration}
+								notes={section.notes}
+								duration={section.duration}
 								{barLines}
-								lastBar={stage?.endBar ?? 0}
+								{lastBar}
+								partial={whole}
 								{position}
 								{waiting}
 								hand={settings.hand}
-								label="Noten der Etappe {stage?.number}: {stageData.notes.length} Noten"
+								label="Noten {sectionLabel}: {section.notes.length} Noten"
 							/>
 						{:else}
 							<PianoRoll
-								notes={stageData.notes}
-								duration={stageData.duration}
+								notes={section.notes}
+								duration={section.duration}
+								span={whole ? rollSpan : undefined}
 								from={range.from}
 								to={range.to}
 								{position}
 								hand={settings.hand}
-								label="Piano-Roll der Etappe {stage?.number}: {stageData.notes.length} Noten"
+								label="Piano-Roll {sectionLabel}: {section.notes.length} Noten"
 							/>
 						{/if}
 						{#if settings.showKeyboard || waitPhase !== 'off'}
@@ -616,15 +723,16 @@
 			</div>
 
 			<div class="below">
-				{#if stageData.notes.length > 0}
+				{#if section.notes.length > 0}
 					<WaitPanel
 						phase={waitPhase}
+						{whole}
 						canStart={chords.length > 0}
 						wanted={wantedKeys.map(noteName).join(' + ')}
 						{feedback}
 						{feedbackWrong}
 						done={notesDone}
-						total={noteCount(chords)}
+						total={noteCount(chords.slice(firstWaitChord))}
 						firstTry={waitState.firstTry}
 						{devices}
 						{connecting}
@@ -635,7 +743,7 @@
 					/>
 				{/if}
 
-				{#if stage}
+				{#if stage && !whole}
 					<form
 						class="status-form"
 						method="POST"
@@ -651,7 +759,7 @@
 								if (result.type === 'success') justLearnt = newStatus === 'kann-ich' ? number : 0;
 								if (result.type === 'success' && newStatus === 'kann-ich') {
 									const next = nextStageAfter(data.song.stages, number);
-									if (next !== null) selectStage(next);
+									if (next !== null && !whole) select(next);
 								}
 							};
 						}}
@@ -728,6 +836,7 @@
 
 	.practice {
 		--roll-height: clamp(220px, calc(100dvh - 480px), 560px);
+		--position-height: 52px;
 		--keyboard-height: 124px;
 		display: grid;
 		/* minmax(0, …) lets the stage row scroll instead of stretching the whole page */
@@ -806,14 +915,54 @@
 		}
 	}
 
+	/* Stage being played in the whole song; its number is written above the piano roll, too */
+	.stage[aria-current] {
+		background: var(--color-surface-raised);
+		box-shadow: inset 4px 0 0 var(--color-accent-text);
+	}
+
 	.stage-name {
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
 
+	.whole-song {
+		margin-bottom: var(--space-2);
+	}
+
+	.whole-song .stage-name {
+		font-weight: 600;
+	}
+
+	.learnt {
+		color: var(--color-text-secondary);
+		font-size: var(--text-s);
+		font-variant-numeric: tabular-nums;
+	}
+
 	/* Portrait / narrow: stages as a row that scrolls sideways; cut-off cards show there is more */
 	@media (max-width: 899px) {
+		/* «Ganzer Song» beside the title and in one line, so that it takes up little height */
+		.stages {
+			display: grid;
+			grid-template-columns: 1fr auto;
+			align-items: center;
+			gap: var(--space-2);
+		}
+
+		.stages h2,
+		.whole-song {
+			margin: 0;
+		}
+
+		.whole-song {
+			flex-direction: row;
+			align-items: baseline;
+			gap: var(--space-3);
+		}
+
 		.stages ul {
+			grid-column: 1 / -1;
 			padding-right: var(--space-5);
 			overflow-x: auto;
 			mask-image: linear-gradient(to right, #000 calc(100% - var(--space-5)), transparent);
@@ -834,11 +983,19 @@
 		.stages {
 			position: sticky;
 			top: calc(var(--navbar-height) + env(safe-area-inset-top) + var(--space-4));
-		}
-
-		.stages ul {
+			display: flex;
 			flex-direction: column;
 			max-height: calc(100dvh - 9rem);
+		}
+
+		.whole-song {
+			flex-shrink: 0;
+		}
+
+		/* Only the list scrolls, «Ganzer Song» stays in place */
+		.stages ul {
+			flex-direction: column;
+			min-height: 0;
 			padding-bottom: var(--space-5);
 			overflow-y: auto;
 			/* Fades out at the end, so it is clear that the list goes on */
@@ -964,6 +1121,13 @@
 		border-radius: var(--radius-m);
 		overflow: hidden;
 		box-shadow: var(--shadow-2);
+	}
+
+	/* The bar with the slider takes its height from the roll, so nothing else moves */
+	.with-position {
+		--roll-height: calc(
+			clamp(272px, calc(100dvh - 480px), 560px) - var(--position-height)
+		);
 	}
 
 	.keyboard-area {

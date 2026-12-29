@@ -36,8 +36,9 @@ export function getAudioContext() {
 		});
 		limiter.connect(master);
 	}
-	if (context.state === 'suspended') {
-		context.resume();
+	// Safari on iPad also knows «interrupted», e.g. after a call
+	if (context.state !== 'running') {
+		context.resume().catch(() => {}); // not allowed yet, the next click tries again
 	}
 	return context;
 }
